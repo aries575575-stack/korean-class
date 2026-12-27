@@ -21,8 +21,8 @@ function matList(){
 const MAT_ACT={
  matEdit(d){S.medit=d.id;render();$('#mt').focus();$('#mt').scrollIntoView({block:'center'})},
  matCancel(){S.medit=null;render()},
- matDel(d){const m=M(d.id),n=S.lessons.filter(l=>l.mats.includes(d.id)).length;if(!confirm(`‘${m.title}’ 자료를 삭제할까요?${n?` 이 자료를 쓰는 수업 ${n}개에서도 빠집니다.`:''} 되돌릴 수 없습니다.`))return;S.mats=S.mats.filter(x=>x!==m);S.lessons.forEach(l=>l.mats=l.mats.filter(x=>x!==d.id));if(S.medit===d.id)S.medit=null;render();toast('자료를 삭제했습니다.')},
- useMat(d){S.edit={...blank(),mats:[d.id],area:M(d.id).area};S.view='lessons';render(true)}
+ matDel(d){const m=M(d.id),n=S.lessons.filter(l=>l.mats.includes(d.id)).length;if(!confirm(`‘${m.title}’ 자료를 삭제할까요?${n?` 이 자료를 쓰는 수업 ${n}개에서도 빠집니다.`:''} 되돌릴 수 없습니다.`))return;S.mats=S.mats.filter(x=>x!==m);S.lessons.forEach(l=>{l.screens=l.screens.filter(s=>s.mid!==d.id);l.mats=screenMats(l)});if(S.medit===d.id)S.medit=null;render();toast('자료를 삭제했습니다.')},
+ useMat(d){const l=blank();l.area=M(d.id).area;l.screens.find(s=>s.k==='mat').mid=d.id;openEdit(l);S.dirty=true}
 };
 const MAT_FORM=(f,d,err)=>{const g=k=>String(d.get(k)||'').trim(),v={title:g('title'),area:g('area'),unit:g('unit'),tags:g('tags'),link:g('link'),body:g('body')};
  if(!v.title)return err('제목을 입력하세요.');

@@ -3,7 +3,7 @@ const TABLES=[ /* 부모 표가 먼저. settings는 첫 올리기가 끝났다�
  ['classes',['id']],['materials',['id']],['plan_items',['id']],['lessons',['id']],['lesson_classes',['lesson_id','class_id']],['lesson_materials',['lesson_id','material_id']],
  ['progress',['class_id','plan_id']],['timetable',['weekday','period']],['timetable_changes',['on_date','period']],['settings',[]]];
 const Store={
- UI_KEYS:['dirty','view','q','fa','edit','medit','pe','wo','show'],
+ UI_KEYS:['dirty','view','q','fa','edit','medit','pe','wo','show','sel'],
  status:'saved', base:null, ready:false, busy:false, pulled:0, uid:null,
  data(){return Object.fromEntries(Object.entries(S).filter(([k])=>!this.UI_KEYS.includes(k)))},
  toRows(raw){
@@ -13,7 +13,7 @@ const Store={
    classes:d.classes.map((id,sort)=>({id,sort})),
    materials:d.mats.map(({at,...m})=>({...m,created_at:new Date(at).toISOString()})),
    plan_items:d.plan.map((p,sort)=>({...p,sort})),
-   lessons:d.lessons.map(l=>({id:l.id,area:l.area,title:l.title,lesson_date:l.date||iso(Date.now()),ready:l.ready,task:l.task,quiz:l.quiz})),
+   lessons:d.lessons.map(l=>({id:l.id,area:l.area,title:l.title,lesson_date:l.date||iso(Date.now()),ready:l.ready,...screenRow(l.screens)})),
    lesson_classes:d.lessons.flatMap(l=>l.cls.map(class_id=>({lesson_id:l.id,class_id}))),
    lesson_materials:d.lessons.flatMap(l=>l.mats.map((material_id,sort)=>({lesson_id:l.id,material_id,sort}))),
    progress:Object.entries(d.prog).map(([k,v])=>{const[class_id,plan_id]=k.split('|');return{class_id,plan_id,status:v.st,taught_on:v.date||null,note:v.note}}),
@@ -112,9 +112,15 @@ const Store={
   const mats=uniq(arr(d.mats).map(m=>({id:id(m.id),area:ar(m.area),unit:str(m.unit,40),title:str(m.title,80),tags:str(m.tags,80),link:/^https?:\/\//i.test(m.link)?str(m.link,2000):'',body:str(m.body,50000),at:+m.at||Date.now()})));
   const plan=uniq(arr(d.plan).map(p=>({id:id(p.id),area:ar(p.area),unit:str(p.unit,40),title:str(p.title,80)})));
   const has=(a,v)=>a.some(x=>x.id===v);
-  const lessons=uniq(arr(d.lessons).map(l=>({id:id(l.id),title:str(l.title,80),area:ar(l.area),date:dt(l.date),ready:!!l.ready,cls:[...new Set(arr(l.cls))].filter(c=>classes.includes(c)),mats:[...new Set(arr(l.mats))].filter(x=>has(mats,x)),
-   task:{on:!!l.task?.on,title:str(l.task?.title,60),prompt:str(l.task?.prompt,5000),rubric:arr(l.task?.rubric||[]).map(r=>({name:str(r.name),desc:str(r.desc,500),max:Math.min(100,Math.max(1,parseInt(r.max)||1))}))},
-   quiz:arr(l.quiz||[]).map(q=>({q:str(q.q,1000),opts:arr(q.opts).length===4?q.opts.map(o=>str(o,300)):bad('퀴즈 보기는 4개여야 합니다.'),ans:[0,1,2,3].includes(q.ans)?q.ans:bad('퀴즈 정답이 올바르지 않습니다.'),why:str(q.why,1000)}))})));
+  const mins=v=>Math.min(90,Math.max(0,parseInt(v)||0));
+  const screen=s=>{const o={id:id(s.id),k:Object.hasOwn(KIND,s.k)?s.k:bad('화면 종류가 올바르지 않습니다.')};
+   if(o.k==='mat')return{...o,mid:s.mid?id(s.mid):''};
+   if(o.k==='quiz')return{...o,items:arr(s.items||[]).map(q=>({q:str(q.q,1000),opts:arr(q.opts).length===4?q.opts.map(v=>str(v,300)):bad('퀴즈 보기는 4개여야 합니다.'),ans:[0,1,2,3].includes(q.ans)?q.ans:bad('퀴즈 정답이 올바르지 않습니다.'),why:str(q.why,1000)}))};
+   Object.assign(o,{title:str(s.title,200),body:str(s.body,5000)});
+   if(o.k==='act'||o.k==='write')o.min=mins(s.min);
+   if(o.k==='write')o.rubric=arr(s.rubric||[]).map(v=>({name:str(v.name),desc:str(v.desc,500),max:Math.min(100,Math.max(1,parseInt(v.max)||1))}));
+   return o};
+  const lessons=uniq(arr(d.lessons).map(l=>({id:id(l.id),title:str(l.title,80),area:ar(l.area),date:dt(l.date),ready:!!l.ready,cls:[...new Set(arr(l.cls))].filter(c=>classes.includes(c)),screens:uniq(arr(l.screens||l.task?.screens||oldScreens(l)).map(screen).filter(s=>s.k!=='mat'||!s.mid||has(mats,s.mid)))})).map(l=>({...l,mats:screenMats(l)})));
   const prog={},base={},chg={};
   for(const[k,v]of Object.entries(d.prog||{})){const[c,p]=k.split('|');if(classes.includes(c)&&has(plan,p)&&['done','ing'].includes(v?.st))prog[k]={st:v.st,date:dt(v.date),note:str(v.note,40)}}
   for(const[k,v]of Object.entries(d.tt||{}))if(/^[0-4]\|[1-7]$/.test(k)&&v)base[k]=str(v,12);

@@ -1,4 +1,4 @@
-/* 수업 진행 화면: 교실 화면에 띄워 한 장씩 넘긴다. S.show={id,i,c,open,from} */
+/* 수업 진행 화면: 교실 화면에 띄워 한 장씩 넘긴다. S.show={id,i,c,open,from,draft} draft는 저장 전 미리 보기 */
 const SIZES=[22,26,30,36,42,50,60];
 let size=2;try{const n=parseInt(localStorage.getItem('korean-teacher-size'));if(SIZES[n])size=n}catch{}
 /* 지금 시각에 맞는 반: 이 수업을 듣는 반 가운데 10분 안에 시작했거나 이미 시작한 마지막 교시 */
@@ -9,16 +9,25 @@ function nowClass(cs){
  return(a.filter(x=>TIME[x.p-1]<=hm).pop()||a[0]||{v:cs[0]||''}).v;
 }
 const showClasses=l=>l.cls.length?S.classes.filter(c=>l.cls.includes(c)):S.classes;
-const slides=l=>[{k:'cover'},...l.mats.map(M).filter(Boolean).map(m=>({k:'mat',m})),...(l.task.on?[{k:'task'}]:[]),...l.quiz.map((q,n)=>({k:'quiz',q,n})),{k:'end'}];
+const showing=()=>S.show.draft?S.edit:L(S.show.id);
+const slides=l=>[{k:'cover'},...l.screens.filter(x=>!isBlank(x)).flatMap(slidesOf),...(S.show?.draft?[]:[{k:'end'}])];
+const slidesOf=x=>x.k==='quiz'?x.items.filter(q=>q.q.trim()).map((q,n,a)=>({k:'quiz',s:x,q,n,of:a.length})):[{k:x.k,s:x}];
+const revealed=k=>!!S.show?.open[k];
+const answerBtn=(k,t)=>`<p><button class="btn big" data-act="answer" data-k="${k}" aria-expanded="${revealed(k)}">${t} ${revealed(k)?'가리기':'보기'}</button></p>`;
+const timerBox=x=>x.min?`<div class="timer"><output class="tm" role="timer"></output><div class="acts">${[5,10,15,20].map(n=>`<button class="btn" data-act="tmSet" data-n="${n}">${n}분</button>`).join('')}<button class="btn" data-act="tmAdd">1분 더</button><button class="btn main tmgo" data-act="tmGo"></button></div></div>`:'';
+const bodyBox=x=>x.body.trim()?`<div class="pre">${esc(x.body)}</div>`:'';
 const SLIDE={
  cover(l){
-  const todo=[...l.mats.map(M).filter(Boolean).map(m=>m.title),...(l.task.on?[l.task.title||'글쓰기']:[]),...(l.quiz.length?[`퀴즈 ${l.quiz.length}문항`]:[])];
+  const todo=l.screens.filter(x=>!isBlank(x)&&x.k!=='ask').map(screenName);
   return`<div class="cover" style="background:${AREA[l.area]}">${area(l.area)}<h1>${esc(l.title)}</h1>${todo.length?`<ol>${todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}</div>`;
  },
- mat:(l,{m})=>`<h1>${esc(m.title)}</h1>${m.link?`<p><a class="btn big" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">${{'영상':'영상','캔바':'캔바 자료','드라이브':'드라이브 자료'}[matKind({link:m.link})]||'링크'} 열기</a></p>`:''}${m.body?`<div class="poem">${esc(m.body)}</div>`:''}`,
- task:l=>`<h1>${esc(l.task.title||'글쓰기')}</h1><div class="timer"><output class="tm" role="timer"></output><div class="acts">${[5,10,15,20].map(n=>`<button class="btn" data-act="tmSet" data-n="${n}">${n}분</button>`).join('')}<button class="btn" data-act="tmAdd">1분 더</button><button class="btn main tmgo" data-act="tmGo"></button></div></div>${l.task.prompt?`<div class="pre">${esc(l.task.prompt)}</div>`:''}${l.task.rubric.length?`<h2>채점 기준</h2><ul class="rubric">${l.task.rubric.map(r=>`<li><b>${esc(r.name)}</b><span>${esc(r.desc)}</span><b>${r.max}점</b></li>`).join('')}</ul>`:''}`,
- quiz(l,{q,n}){const on=!!S.show.open[n];
-  return`<p class="qn">퀴즈 ${n+1} / ${l.quiz.length}</p><h1 class="q">${esc(q.q)}</h1><ol class="opts">${q.opts.map((o,j)=>`<li class="${on?j===q.ans?'right':'dim':''}"><span>${'①②③④'[j]}</span><span>${esc(o)}${on&&j===q.ans?' <b>정답</b>':''}</span></li>`).join('')}</ol><p><button class="btn big" data-act="answer" data-n="${n}" aria-expanded="${on}">${on?'정답 가리기':'정답 보기'}</button></p>${on&&q.why?`<p class="why">${esc(q.why)}</p>`:''}`},
+ text:(l,{s})=>`<h1>${esc(s.title)}</h1>${bodyBox(s)}`,
+ ask:(l,{s})=>`<p class="qn">생각해 봅시다</p><h1 class="q big">${esc(s.title)}</h1>${s.body.trim()?answerBtn(s.id,'예시 답')+(revealed(s.id)?`<div class="why pre">${esc(s.body)}</div>`:''):''}`,
+ mat(l,{s}){const m=M(s.mid);return`<h1>${esc(m.title)}</h1>${m.link?`<p><a class="btn big" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">${{'영상':'영상','캔바':'캔바 자료','드라이브':'드라이브 자료'}[matKind({link:m.link})]||'링크'} 열기</a></p>`:''}${m.body?`<div class="poem">${esc(m.body)}</div>`:''}`},
+ act:(l,{s})=>`<h1>${esc(s.title||'활동')}</h1>${timerBox(s)}${bodyBox(s)}`,
+ write(l,{s}){const r=s.rubric.filter(x=>x.name.trim());return`<h1>${esc(s.title||'글쓰기')}</h1>${timerBox(s)}${bodyBox(s)}${r.length?`<h2>채점 기준</h2><ul class="rubric">${r.map(x=>`<li><b>${esc(x.name)}</b><span>${esc(x.desc)}</span><b>${x.max}점</b></li>`).join('')}</ul>`:''}`},
+ quiz(l,{s,q,n,of}){const k=s.id+'-'+n,on=revealed(k);
+  return`<p class="qn">퀴즈 ${n+1} / ${of}</p><h1 class="q">${esc(q.q)}</h1><ol class="opts">${q.opts.map((o,j)=>`<li class="${on?j===q.ans?'right':'dim':''}"><span>${'①②③④'[j]}</span><span>${esc(o)}${on&&j===q.ans?' <b>정답</b>':''}</span></li>`).join('')}</ol>${answerBtn(k,'정답')}${on&&q.why?`<p class="why">${esc(q.why)}</p>`:''}`},
  end(l){
   const cs=showClasses(l), c=S.show.c, today=iso(Date.now());
   if(!cs.length)return`<h1>수업 마무리</h1><p>설정에서 학급을 추가하면 여기서 진도를 적을 수 있습니다.</p>`;
@@ -28,17 +37,19 @@ const SLIDE={
  }
 };
 function stage(){
- const l=L(S.show.id), a=slides(l), i=S.show.i=Math.min(S.show.i,a.length-1);
- return`<div class="stage" style="--fs:${SIZES[size]}px"><header><span class="stitle">${i?esc(l.title):''}</span><output class="tm mini" ${a[i].k==='task'?'hidden':''}></output><div class="acts"><button class="btn" data-act="size" data-n="-1" aria-label="글자 작게" ${size?'':'disabled'}>가−</button><button class="btn" data-act="size" data-n="1" aria-label="글자 크게" ${size<SIZES.length-1?'':'disabled'}>가+</button>${document.fullscreenEnabled?`<button class="btn" data-act="full">${document.fullscreenElement?'전체 화면 끄기':'전체 화면'}</button>`:''}<button class="btn" data-act="showEnd">수업 화면 닫기</button></div></header>
+ const l=showing(), a=slides(l), i=S.show.i=Math.min(S.show.i,a.length-1), x=a[i].s;
+ /* 다른 활동으로 넘어오면 그 활동에 정해 둔 시간으로 맞춘다. 가고 있는 타이머는 건드리지 않는다 */
+ if(x?.min&&!TM.end&&TM.of!==x.id){TM.of=x.id;TM.left=x.min*6e4}
+ return`<div class="stage" style="--fs:${SIZES[size]}px"><header><span class="stitle">${i?esc(l.title):''}</span><output class="tm mini" ${x?.min?'hidden':''}></output><div class="acts"><button class="btn" data-act="size" data-n="-1" aria-label="글자 작게" ${size?'':'disabled'}>가−</button><button class="btn" data-act="size" data-n="1" aria-label="글자 크게" ${size<SIZES.length-1?'':'disabled'}>가+</button>${document.fullscreenEnabled?`<button class="btn" data-act="full">${document.fullscreenElement?'전체 화면 끄기':'전체 화면'}</button>`:''}<button class="btn" data-act="showEnd">${S.show.draft?'편집으로 돌아가기':'수업 화면 닫기'}</button></div></header>
  <main class="slide s-${a[i].k}">${SLIDE[a[i].k](l,a[i])}</main>
  <footer><button class="btn" data-act="turn" data-n="-1" ${i?'':'disabled'}>이전</button><span>${i+1} / ${a.length}</span><button class="btn main" data-act="turn" data-n="1" ${i<a.length-1?'':'disabled'}>다음</button></footer></div>`;
 }
 /* 타이머: 화면을 다시 그리지 않고 숫자만 바꾼다. 장을 넘겨도 계속 간다 */
-const TM={left:6e5,end:0,id:0};
+const TM={left:6e5,end:0,id:0,of:''};
 const tmLeft=()=>TM.end?Math.max(0,TM.end-Date.now()):TM.left;
 function tmPaint(){
  const s=Math.ceil(tmLeft()/1000), t=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
- document.querySelectorAll('.tm').forEach(e=>{const mini=e.classList.contains('mini');e.textContent=mini&&!TM.end&&s?'':s?t:'시간 끝';e.classList.toggle('over',!s)});
+ document.querySelectorAll('.tm:not(.pv .tm)').forEach(e=>{const mini=e.classList.contains('mini');e.textContent=mini&&!TM.end&&s?'':s?t:'시간 끝';e.classList.toggle('over',!s)});
  const b=$('.tmgo');if(b){b.textContent=TM.end?'잠깐 멈춤':'시작';b.disabled=!s}
 }
 function tmStop(){TM.left=tmLeft();TM.end=0;clearInterval(TM.id)}
@@ -46,10 +57,11 @@ function tmRun(){clearInterval(TM.id);TM.end=Date.now()+TM.left;TM.id=setInterva
 let audio;
 function beep(){try{[0,.35,.7].forEach(d=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+d;o.frequency.value=880;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.3)})}catch{}}
 Object.assign(ACT,{
- show(d){const l=L(d.id);tmStop();TM.left=6e5;S.show={id:l.id,i:0,c:nowClass(showClasses(l)),open:{},from:S.view};render(true)},
+ show(d){const l=L(d.id);tmStop();TM.of='';TM.left=6e5;S.show={id:l.id,i:0,c:nowClass(showClasses(l)),open:{},from:S.view};render(true)},
+ preview(){const x=S.edit.screens.find(s=>s.id===S.sel);tmStop();TM.of='';TM.left=6e5;S.show={id:S.edit.id,draft:true,i:0,c:'',open:{},from:'lessons'};S.show.i=Math.max(0,slides(S.edit).findIndex(a=>a.s&&a.s===x));render(true)},
  showEnd(){tmStop();if(document.fullscreenElement)document.exitFullscreen();S.view=S.show.from;S.show=null;render(true)},
- turn(d){const n=S.show.i+(+d.n);if(n<0||n>=slides(L(S.show.id)).length)return;S.show.i=n;render(true)},
- answer(d){S.show.open[d.n]=!S.show.open[d.n];render();$('[data-act=answer]').focus()},
+ turn(d){const n=S.show.i+(+d.n);if(n<0||n>=slides(showing()).length)return;S.show.i=n;render(true)},
+ answer(d){S.show.open[d.k]=!S.show.open[d.k];render();$('[data-act=answer]').focus()},
  showCls(d){S.show.c=d.c;render();$(`[data-act=showCls][data-c="${d.c}"]`).focus()},
  size(d){size=Math.min(SIZES.length-1,Math.max(0,size+(+d.n)));try{localStorage.setItem('korean-teacher-size',size)}catch{}render();$(`[data-act=size][data-n="${d.n}"]`).focus()},
  full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('전체 화면으로 바꾸지 못했습니다. F11 키를 눌러 보세요.'))},
