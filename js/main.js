@@ -1,5 +1,5 @@
 /* 화면 그리기와 입력 처리 */
-const VIEWS={home:['홈',home],mats:['수업 자료함',mats],lessons:['수업 만들기',lessons],progress:['수업 진도표',progress],settings:['설정',settings]};
+const VIEWS={home:['홈',home],shelf:['수업',shelf],mats:['수업 자료함',mats],lessons:['수업 만들기',lessons],progress:['수업 진도표',progress],settings:['설정',settings]};
 function home(){
  const w=iso(workday()), ls=S.lessons.filter(l=>l.date===w);
  return`<div class="head"><h1>${day(iso(Date.now()))} ${'일월화수목금토'[new Date().getDay()]}요일</h1><button class="btn main" data-act="new">새 수업 만들기</button></div><div class="stack">${timetable()}
