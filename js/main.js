@@ -69,5 +69,7 @@ Object.assign(ACT,{
 addEventListener('beforeunload',e=>{if(Store.ready&&(Store.pending()||(S.edit&&S.dirty)))e.preventDefault()});
 addEventListener('online',()=>{if(Store.status==='error')Store.flush()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-Store.pulled>30000)Store.pull()});
+/* 예상하지 못한 오류로 화면이 멈추지 않게, 수업 화면을 닫고 알린다 */
+addEventListener('error',e=>{if(!e.error)return;if(typeof S==='object'&&S?.show){S.view=S.show.from||'home';S.show=null;try{render(true)}catch{}}toast('문제가 생겼습니다. 사이트를 새로 고쳐 주세요. ('+e.message.slice(0,80)+')')});
 Api.session=Api.read();
 if(Api.session)start();else showLogin();
