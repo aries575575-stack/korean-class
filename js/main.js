@@ -1,0 +1,71 @@
+/* 화면 그리기와 입력 처리 */
+const VIEWS={home:['홈',home],mats:['수업 자료함',mats],lessons:['수업 만들기',lessons],progress:['수업 진도표',progress],settings:['설정',settings]};
+function home(){
+ const w=iso(workday()), ls=S.lessons.filter(l=>l.date===w);
+ return`<div class="head"><h1>${day(iso(Date.now()))} ${'일월화수목금토'[new Date().getDay()]}요일</h1><button class="btn main" data-act="new">새 수업 만들기</button></div><div class="stack">${timetable()}
+ <section class="panel"><h2>${w===iso(Date.now())?'오늘':day(w)} 수업 자료</h2><ul class="rows tiles">${ls.map(l=>`<li style="background:${AREA[l.area]}"><div>${area(l.area)}<h2>${esc(l.title)}</h2><p class="muted">${cnames(l)} · ${l.ready?'준비 완료':'준비 중'}</p></div><button class="btn" data-act="edit" data-id="${l.id}">수업 열기</button></li>`).join('')||`<li>${empty('이 날짜로 만든 수업이 없습니다.')}</li>`}</ul></section></div>`;
+}
+function render(focus){
+ $('#app').innerHTML=`<div class="shell"><nav class="nav" aria-label="메뉴"><b>${sticker('문학')}국어 수업</b>${Object.entries(VIEWS).map(([v,[t]])=>`<button data-act="view" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${t}</button>`).join('')}</nav><main>${VIEWS[S.view][1]()}</main></div>`;
+ save();
+ if(focus){scrollTo(0,0);const h=$('#app h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
+}
+function save(){Store.save()}
+Object.assign(ACT,MAT_ACT,LES_ACT,SET_ACT,{
+ view(d){if(!leaveOk())return;S.edit=S.medit=null;S.dirty=false;S.view=d.v;render(true)},
+ allCls(){S.edit.cls=S.edit.cls.length===S.classes.length?[]:[...S.classes];S.dirty=true;render();$('[data-act=allCls]').focus()}
+});
+const FORM={mat:MAT_FORM,...SET_FORM};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)ACT[b.dataset.act](b.dataset)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;FORM[f.dataset.form]?.(f,new FormData(f),m=>{f.querySelector('.err').textContent=m})});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='q'){S.q=t.value;$('#mlist').innerHTML=matList()}
+ else if(t.dataset.b&&S.edit){const p=t.dataset.b.split('.');if(p[1])S.edit[p[0]][p[1]]=t.value;else S.edit[p[0]]=t.value;S.dirty=true}
+});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='fa'){S.fa=t.value;$('#mlist').innerHTML=matList()}
+ else if(t.dataset.list){const k=t.dataset.list,a=S.edit[k];if(t.checked)a.push(t.value);else a.splice(a.indexOf(t.value),1);S.dirty=true;if(k==='cls')$('[data-act=allCls]').textContent=allPicked();else{render();$(`[data-list=mats][value="${t.value}"]`).focus()}}
+ else if(t.id==='ton'){S.edit.task.on=t.checked;S.dirty=true;render();$('#ton').focus()}
+});
+/* 저장 상태 줄 */
+function showStatus(){
+ const n=$('#notice'), s=Store.status;
+ n.className='notice'+(s==='error'||s==='auth'?' bad':'');
+ n.innerHTML=s==='saved'?'저장됨':s==='saving'?'저장하는 중…'
+  :s==='auth'?'로그인이 끝나 저장하지 못했습니다. 창을 닫지 마세요. <button class="btn" data-act="relogin">다시 로그인</button>'
+  :`저장하지 못했습니다. ${Store.msg?esc(Store.msg):'인터넷 연결을 확인하세요.'} 창을 닫지 마세요. <button class="btn" data-act="retry">다시 저장</button>`;
+}
+/* 아직 저장하지 않은 입력이 있는지 */
+const typing=()=>!!S.edit||!!S.medit||$('#pd').open||[...document.querySelectorAll('#app input:not(#q):not([type=file]),#app textarea')].some(e=>e.type==='checkbox'||e.type==='radio'?e.checked!==e.defaultChecked:e.value!==e.defaultValue);
+
+/* 로그인 */
+const loginForm=again=>`<form data-form="${again?'relogin':'login'}" class="stack" style="gap:16px"><div class="acts">${sticker('문학')}<h1 id="pdt">${again?'다시 로그인':'국어 수업 로그인'}</h1></div><div><label for="em">이메일</label><input id="em" name="email" type="email" autocomplete="username" required value="${again?esc(Store.email):''}"></div><div><label for="pw">비밀번호</label><input id="pw" name="password" type="password" autocomplete="current-password" required></div><label class="check"><input type="checkbox" name="keep">이 기기에서 로그인 유지</label><p class="muted">함께 쓰는 컴퓨터에서는 선택하지 마세요.</p><p class="err" role="alert"></p><button class="btn main">로그인</button></form>`;
+function showLogin(){$('#notice').hidden=true;$('#app').innerHTML=`<main class="login"><section class="panel">${loginForm(false)}</section></main>`}
+async function start(){
+ $('#notice').hidden=true;$('#app').innerHTML='<main class="login"><p role="status">수업 자료를 불러오는 중입니다…</p></main>';
+ try{
+  const fresh=await Store.open();Store.email=Api.session.email;
+  $('#notice').hidden=false;showStatus();render(true);
+  if(fresh)toast('처음 오셨네요. 설정에서 가르치는 학급부터 추가하세요.');
+ }catch(e){
+  if(e.status===401)return showLogin();
+  $('#app').innerHTML=`<main class="login"><section class="panel stack"><h1>자료를 불러오지 못했습니다</h1><p>${e instanceof ApiError&&e.status===0?'인터넷 연결을 확인하세요. 오래 쓰지 않았다면 Supabase에서 프로젝트가 멈췄는지 확인하세요.':esc(e.message)}</p><div class="acts"><button class="btn main" data-act="reopen">다시 불러오기</button><button class="btn" data-act="logout">로그아웃</button></div></section></main>`;
+ }
+}
+async function doLogin(f,d,err,again){
+ const b=f.querySelector('button');b.disabled=true;err('');
+ try{await Api.login(d.get('email').trim(),d.get('password'),!!d.get('keep'),again?Store.uid:null)}
+ catch(e){b.disabled=false;f.querySelector('[type=password]').value='';return err(loginError(e))}
+ if(again){$('#pd').close();$('#pd').innerHTML='';Store.set('saving');Store.flush()}else start();
+}
+Object.assign(FORM,{login:(f,d,err)=>doLogin(f,d,err,false),relogin:(f,d,err)=>doLogin(f,d,err,true)});
+Object.assign(ACT,{
+ retry(){Store.flush()}, reopen(){start()},
+ relogin(){$('#pd').innerHTML=loginForm(true);$('#pd').showModal()},
+ async logout(){if(Store.ready){if(Store.pending()||(S.edit&&S.dirty)){if(!confirm('아직 저장하지 않은 내용이 있습니다. 버리고 로그아웃할까요?'))return}Store.ready=false;S.dirty=false}await Api.logout();location.reload()}
+});
+addEventListener('beforeunload',e=>{if(Store.ready&&(Store.pending()||(S.edit&&S.dirty)))e.preventDefault()});
+addEventListener('online',()=>{if(Store.status==='error')Store.flush()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-Store.pulled>30000)Store.pull()});
+Api.session=Api.read();
+if(Api.session)start();else showLogin();

@@ -1,0 +1,50 @@
+/* 시간표 */
+const DOW=['월','화','수','목','금'], PER=[1,2,3,4,5,6,7], TIME=['08:50','09:45','10:40','11:35','13:30','14:25','15:20'];
+const TINT=['var(--pink)','var(--sky)','var(--mint)','var(--peach)','var(--lilac)'];
+const addDay=(t,n)=>{const d=new Date(t);d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d};
+/* 주말에는 다음 주를 보여 준다 */
+const workday=()=>{const g=new Date().getDay();return addDay(Date.now(),g===6?2:g===0?1:0)};
+const monday=()=>{const d=workday();return addDay(d,1-d.getDay()+7*(S.wo||0))};
+const slot=(d,p)=>{const k=iso(d)+'|'+p;return Object.hasOwn(S.ttx,k)?S.ttx[k]:S.tt[(d.getDay()-1)+'|'+p]||''};
+const slotName=v=>CLASSES[v]?ban(v):v;
+function dayList(d){
+ const date=iso(d), seen={};
+ return PER.map(p=>({p,v:slot(d,p)})).filter(x=>x.v).map(x=>{
+  if(!CLASSES[x.v])return x;
+  const j=seen[x.v]=(seen[x.v]??-1)+1, rec=S.plan.filter(q=>S.prog[x.v+'|'+q.id]?.date===date), todo=S.plan.filter(q=>S.prog[x.v+'|'+q.id]?.st!=='done'&&!rec.includes(q));
+  x.plan=rec[j]||todo[j-rec.length];x.rec=rec[j]&&S.prog[x.v+'|'+rec[j].id];return x});
+}
+function timetable(){
+ const m=monday(), days=DOW.map((_,i)=>addDay(m,i)), today=iso(Date.now()), wd=workday(), ds=iso(wd), list=dayList(wd);
+ return`<div class="two"><section class="panel"><div class="head" style="margin-bottom:8px"><h2>내 시간표 <span class="muted" style="font-family:var(--sans);font-weight:400">${day(iso(days[0]))}~${day(iso(days[4]))}</span></h2><div class="acts"><button class="btn" data-act="week" data-n="-1" aria-label="이전 주">‹</button><button class="btn" data-act="week" data-n="0">이번 주</button><button class="btn" data-act="week" data-n="1" aria-label="다음 주">›</button></div></div>
+ <table class="tt"><thead><tr><th scope="col"><span class="muted">교시</span></th>${days.map((d,i)=>`<th scope="col" class="${iso(d)===today?'now':''}">${DOW[i]} ${d.getDate()}</th>`).join('')}</tr></thead><tbody>${PER.map(p=>`<tr><th scope="row">${p}<small>${TIME[p-1]}</small></th>${days.map((d,i)=>{const v=slot(d,p),x=Object.hasOwn(S.ttx,iso(d)+'|'+p),n=Object.keys(CLASSES).indexOf(v);return`<td><button class="slot ${v?'on':''} ${x?'chg':''}" ${v?`style="background:${n<0?'#efecf5':TINT[n%5]}"`:''} data-act="slot" data-d="${iso(d)}" data-p="${p}" aria-label="${DOW[i]}요일 ${p}교시, ${v?esc(slotName(v)):'비어 있음'}${x?', 이 주만 변경됨':''}">${esc(slotName(v))}${x?'<small>변경</small>':''}</button></td>`}).join('')}</tr>`).join('')}</tbody></table>
+ ${S.settings.ttSource?`<p class="muted" style="margin-top:8px">${esc(S.settings.ttSource)}</p>`:''}<details style="margin-top:8px"><summary>시간표 붙여 넣기</summary><form data-form="tt" class="stack" style="gap:10px"><p class="muted">컴시간알리미나 엑셀에서 교시와 월~금이 보이게 표를 복사해 붙여 넣으세요. 매주 시간표가 새 표로 바뀝니다.</p><label for="ttp">시간표 표</label><textarea id="ttp" name="text" placeholder="1교시&#9;203&#9;&#9;205&#9;&#9;209"></textarea><p class="err" role="alert"></p><div><button class="btn main">시간표 넣기</button></div></form></details></section>
+ <section class="panel"><h2>${ds===today?'오늘':day(ds)+' '+DOW[wd.getDay()-1]+'요일'} 수업 순서</h2><ul class="rows">${list.map(x=>`<li><div><b>${x.p}교시 · ${esc(slotName(x.v))}</b>${x.plan?`<p>${esc(x.plan.title)}</p><p class="muted">${x.rec?(x.rec.st==='done'?'완료':'진행 중')+(x.rec.note?' · '+esc(x.rec.note):''):S.prog[x.v+'|'+x.plan.id]?.note?'지난 시간: '+esc(S.prog[x.v+'|'+x.plan.id].note):'이어서 할 차시'}</p>`:CLASSES[x.v]?'<p class="muted">남은 차시가 없습니다.</p>':''}</div>${x.plan?`<button class="btn" data-act="cell" data-c="${x.v}" data-id="${x.plan.id}" data-date="${ds}" aria-label="${ban(x.v)} 진도 적기">진도 적기</button>`:''}</li>`).join('')||`<li>${empty('이날은 수업이 없습니다.')}</li>`}</ul></section></div>`;
+}
+/* 붙여 넣은 표: 교시로 시작하는 줄을 한 행으로 보고, 칸 안의 줄바꿈은 이어 붙인다 */
+function parseTT(txt){
+ const rows=[];
+ txt.replace(/"/g,'').split(/\r?\n/).forEach(l=>{const m=l.match(/^\s*([1-9])(?=\s*(교시|\(|\t|$))/);if(m&&+m[1]===rows.length+1)rows.push(l);else if(rows.length)rows[rows.length-1]+=' '+l});
+ const tt={},odd=[];
+ rows.slice(0,PER.length).forEach((r,i)=>r.split('\t').slice(1,6).forEach((c,j)=>{c=c.replace(/\s+/g,' ').trim();if(!c)return;
+  const m=c.match(/(?:^|\D)([1-3])\s*(?:학년|-)\s*(\d{1,2})(?!\d)/)||c.match(/(?:^|\D)([1-3])(\d{2})(?!\d)/), k=m&&m[1]+"-"+(+m[2]);
+  if(k&&CLASSES[k])tt[j+'|'+(i+1)]=k;else{tt[j+'|'+(i+1)]=c.slice(0,12);odd.push(c)}}));
+ return{tt,odd,n:rows.length};
+}
+const refSlot=(d,p)=>$(`.slot[data-d="${d}"][data-p="${p}"]`)?.focus();
+Object.assign(ACT,{
+ week(d){S.wo=+d.n?(S.wo||0)+(+d.n):0;render();$(`[data-act=week][data-n="${d.n}"]`).focus()},
+ slot(d){const dt=new Date(d.d+'T12:00'),v=slot(dt,d.p),x=Object.hasOwn(S.ttx,d.d+'|'+d.p),known=!v||CLASSES[v];
+  $('#pd').innerHTML=`<form data-form="slot" data-d="${d.d}" data-p="${d.p}" class="stack" style="gap:14px"><h2 id="pdt">${day(d.d)} ${DOW[dt.getDay()-1]}요일 ${d.p}교시</h2><div><label for="sc">학급</label><select id="sc" name="c">${opt('','비어 있음',v)}${Object.keys(CLASSES).map(c=>opt(c,CLASSES[c].name,v)).join('')}${opt('*','직접 입력',known?'':'*')}</select></div><div id="scw" ${known?'hidden':''}><label for="sct">표시할 이름</label><input id="sct" name="t" type="text" maxlength="12" value="${known?'':esc(v)}" placeholder="예: 창체, 동아리"></div><div class="acts" style="gap:20px"><label class="check"><input type="radio" name="w" value="once" checked>이 주만 변경</label><label class="check"><input type="radio" name="w" value="all">매주 변경</label></div><p class="err" role="alert"></p><div class="acts"><button class="btn main">시간표 저장</button>${x?`<button type="button" class="btn red" data-act="slotBack" data-d="${d.d}" data-p="${d.p}">원래대로</button>`:''}<button type="button" class="btn" data-act="progClose">닫기</button></div></form>`;$('#pd').showModal()},
+ slotBack(d){delete S.ttx[d.d+'|'+d.p];$('#pd').close();render();refSlot(d.d,d.p);toast('매주 시간표로 되돌렸습니다.')}
+});
+document.addEventListener('change',e=>{if(e.target.id==='sc')$('#scw').hidden=e.target.value!=='*'});
+document.addEventListener('submit',e=>{const f=e.target,d=new FormData(f);
+ if(f.dataset.form==='slot'){let v=d.get('c');if(v==='*'){v=d.get('t').trim();if(!v){f.querySelector('.err').textContent='표시할 이름을 적어 주세요.';return}}
+  const k=f.dataset.d+'|'+f.dataset.p,b=(new Date(f.dataset.d+'T12:00').getDay()-1)+'|'+f.dataset.p;
+  if(d.get('w')==='all'){if(v)S.tt[b]=v;else delete S.tt[b];delete S.ttx[k]}else if(v===(S.tt[b]||''))delete S.ttx[k];else S.ttx[k]=v;
+  $('#pd').close();render();refSlot(f.dataset.d,f.dataset.p);toast('시간표를 저장했습니다.')}
+ if(f.dataset.form==='tt'){const r=parseTT(d.get('text'));if(!r.n||!Object.keys(r.tt).length){f.querySelector('.err').textContent='시간표를 읽지 못했습니다. 각 줄이 1, 2, 3… 교시로 시작하고 칸이 나뉘어 있는지 확인하세요.';return}
+  if(!confirm(`${r.n}교시까지 수업 ${Object.keys(r.tt).length}칸을 읽었습니다.${r.odd.length?` 학급을 알 수 없는 ${r.odd.length}칸은 적힌 글자 그대로 넣습니다.`:''} 지금 시간표를 바꿀까요?`))return;
+  S.tt=r.tt;S.ttx={};S.settings.ttSource='';render();toast('시간표를 넣었습니다. 빠진 칸이 없는지 확인하세요.')}
+});
