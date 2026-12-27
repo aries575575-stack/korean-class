@@ -10,5 +10,6 @@ const screenName=s=>s.k==='mat'?M(s.mid)?.title||'자료 고르기':s.k==='quiz'
 const screenMats=l=>[...new Set(l.screens.map(s=>s.mid).filter(Boolean))];
 /* 화면 기능이 생기기 전에 만든 수업: 자료, 글쓰기, 퀴즈 순서로 화면을 만든다 */
 const oldScreens=l=>[...(l.mats||[]).map((mid,i)=>({id:'m'+i,k:'mat',mid})),...(l.task?.on?[{id:'w',k:'write',title:l.task.title,body:l.task.prompt,min:10,rubric:l.task.rubric}]:[]),...(l.quiz?.length?[{id:'q',k:'quiz',items:l.quiz}]:[])];
+/* 반마다 다른 날짜(dates)도 task 칸에 함께 저장한다. 없으면 적지 않는다 */
 /* 저장할 때 예전 칸(글쓰기, 퀴즈)도 채워 두어 이전 판에서도 읽을 수 있게 한다 */
-const screenRow=a=>{const w=a.find(s=>s.k==='write');return{task:{on:!!w,title:(w?.title||'').slice(0,60),prompt:w?.body||'',rubric:w?.rubric||[],screens:a},quiz:a.flatMap(s=>s.items||[])}};
+const screenRow=(a,dates)=>{const w=a.find(s=>s.k==='write');return{task:{on:!!w,title:(w?.title||'').slice(0,60),prompt:w?.body||'',rubric:w?.rubric||[],screens:a,...(Object.keys(dates).length?{dates}:{})},quiz:a.flatMap(s=>s.items||[])}};

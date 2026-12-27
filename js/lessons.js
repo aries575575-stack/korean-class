@@ -1,8 +1,8 @@
 /* 수업 만들기: 수업에 띄울 화면을 한 장씩 골라 순서대로 놓는다 */
-const blank=()=>({id:null,title:'',area:'문학',date:iso(workday()),cls:[],ready:false,mats:[],screens:TEMPLATE()});
+const blank=()=>({id:null,title:'',area:'문학',date:iso(workday()),cls:[],dates:{},ready:false,mats:[],screens:TEMPLATE()});
 function lessons(){
  if(S.edit)return builder();
- return`<div class="head"><h1>수업 만들기</h1><button class="btn main" data-act="new">새 수업 만들기</button></div><section class="panel"><ul class="rows">${[...S.lessons].sort((a,b)=>b.date.localeCompare(a.date)).map(l=>`<li style="flex-wrap:wrap"><div style="min-width:260px">${area(l.area)}<h2>${esc(l.title)}</h2><p class="muted">${day(l.date)} · ${cnames(l)} · 화면 ${l.screens.filter(x=>!isBlank(x)).length}개</p></div><div class="acts"><span class="st ${l.ready?'done':'none'}">${l.ready?'준비 완료':'준비 중'}</span><button class="btn main" data-act="show" data-id="${l.id}">수업 시작</button><button class="btn" data-act="copy" data-id="${l.id}">복제</button><button class="btn" data-act="edit" data-id="${l.id}">고치기</button><button class="btn red" data-act="lesDel" data-id="${l.id}">삭제</button></div></li>`).join('')||`<li>${empty('첫 수업을 만들어 보세요.')}</li>`}</ul></section>`;
+ return`<div class="head"><h1>수업 만들기</h1><button class="btn main" data-act="new">새 수업 만들기</button></div><section class="panel"><ul class="rows">${[...S.lessons].sort((a,b)=>b.date.localeCompare(a.date)).map(l=>`<li style="flex-wrap:wrap"><div style="min-width:260px">${area(l.area)}<h2>${esc(l.title)}</h2><p class="muted">${lessonWhen(l)} · ${cnames(l)} · 화면 ${l.screens.filter(x=>!isBlank(x)).length}개</p></div><div class="acts"><span class="st ${l.ready?'done':'none'}">${l.ready?'준비 완료':'준비 중'}</span><button class="btn main" data-act="show" data-id="${l.id}">수업 시작</button><button class="btn" data-act="copy" data-id="${l.id}">복제</button><button class="btn" data-act="edit" data-id="${l.id}">고치기</button><button class="btn red" data-act="lesDel" data-id="${l.id}">삭제</button></div></li>`).join('')||`<li>${empty('첫 수업을 만들어 보세요.')}</li>`}</ul></section>`;
 }
 const ASK={
  screens:'중학교 국어 [수업 주제] 수업에서 교실 화면에 띄울 내용을 만들어 줘. 머리글 없이 한 줄에 하나씩 "종류 | 제목 | 내용 | 시간(분)" 형식의 표로만 답해 줘. 종류는 글, 질문, 활동, 글쓰기 가운데 하나야. 질문은 제목에 발문을, 내용에 예시 답을 써 줘. 시간은 활동과 글쓰기에만 숫자로 쓰고 나머지는 비워 줘. 내용 안에서 줄을 바꿀 때는 <br>을 써 줘.',
@@ -23,11 +23,23 @@ function screenForm(s,i){
  return`<ol class="edits">${s.items.map((q,j)=>`<li class="stack" style="gap:8px"><div class="head" style="margin:0"><h3>${j+1}번</h3><button type="button" class="btn" data-act="rowDel" data-v="items" data-i="${j}" aria-label="${j+1}번 문항 삭제">삭제</button></div><textarea class="short" aria-label="${j+1}번 문항" placeholder="문항" data-b="${p}items.${j}.q" maxlength="1000">${esc(q.q)}</textarea><div class="fields" style="gap:8px">${q.opts.map((o,n)=>`<input type="text" aria-label="${j+1}번 보기 ${n+1}" placeholder="보기 ${n+1}" data-b="${p}items.${j}.opts.${n}" maxlength="300" value="${esc(o)}">`).join('')}<select aria-label="${j+1}번 정답" data-num data-b="${p}items.${j}.ans">${[0,1,2,3].map(n=>opt(String(n),`정답 ${'①②③④'[n]}`,String(q.ans))).join('')}</select><input type="text" aria-label="${j+1}번 해설" placeholder="해설 (선택)" data-b="${p}items.${j}.why" maxlength="1000" value="${esc(q.why)}"></div></li>`).join('')}</ol><div><button type="button" class="btn" data-act="rowAdd" data-v="items">문항 추가</button></div>`+pasteBox('quiz','지금 있는 문항은 새 표로 바뀝니다.','문항 | 보기1 | 보기2 | 보기3 | 보기4 | 2 | 해설');
 }
 const screenLabel=s=>`<small>${KIND[s.k]}${isBlank(s)?' · 비어 있음':''}</small><span>${esc(screenName(s))}</span>`;
+/* 반마다 수업하는 날이 다를 때 적는 칸. 비워 둔 반은 위의 수업 날짜를 따른다 */
+function dateBox(){
+ const l=S.edit, cs=S.classes.filter(c=>l.cls.includes(c));if(cs.length<2)return'';
+ return`<span class="lab">반별 수업 날짜</span><p class="muted">다른 날 하는 반만 바꾸세요. 그날 홈에 이 수업이 나옵니다.</p><div class="dates">${cs.map(c=>`<div><label for="d-${c}">${ban(c)}</label><input id="d-${c}" type="date" data-b="dates.${c}" value="${esc(dateOf(l,c))}"></div>`).join('')}</div><div><button type="button" class="btn" data-act="ttDates">시간표대로 채우기</button></div>`;
+}
+const paintDates=()=>{$('#dates').innerHTML=dateBox()};
+/* 시간표에서 그 반의 수업이 있는 첫날(수업 날짜부터 두 주 안). 없으면 빈 값 */
+function firstSlot(c,from){
+ const t=new Date(from+'T12:00');
+ for(let i=0;i<14;i++){const d=addDay(t,i),g=d.getDay();if(g&&g<6&&PER.some(p=>slot(d,p)===c))return iso(d)}
+ return'';
+}
 function builder(){
  const l=S.edit, s=picked(), i=l.screens.indexOf(s);
  return`<div class="head"><h1>${l.id?'수업 편집':'새 수업'}</h1><button class="btn" data-act="cancel">${l.id||S.dirty?'저장하지 않고 나가기':'나가기'}</button></div><form data-form="lesson" class="stack">
  <section class="panel"><div class="fields"><div class="wide"><label for="lt">수업 제목</label><input id="lt" type="text" data-b="title" value="${esc(l.title)}" maxlength="80"></div><div><label for="la">영역</label><select id="la" data-b="area">${Object.keys(AREA).map(a=>opt(a,a,l.area)).join('')}</select></div><div><label for="ld">수업 날짜</label><input id="ld" type="date" data-b="date" value="${esc(l.date)}"></div>
- <div class="wide"><span class="lab">학급</span><div class="acts" style="gap:4px 20px">${S.classes.map(c=>`<label class="check"><input type="checkbox" data-list="cls" value="${c}" ${l.cls.includes(c)?'checked':''}>${ban(c)}</label>`).join('')}${S.classes.length?`<button type="button" class="btn" data-act="allCls">${allPicked()}</button>`:empty('설정에서 학급을 추가하세요.')}</div></div></div></section>
+ <div class="wide"><span class="lab">학급</span><div class="acts" style="gap:4px 20px">${S.classes.map(c=>`<label class="check"><input type="checkbox" data-list="cls" value="${c}" ${l.cls.includes(c)?'checked':''}>${ban(c)}</label>`).join('')}${S.classes.length?`<button type="button" class="btn" data-act="allCls">${allPicked()}</button>`:empty('설정에서 학급을 추가하세요.')}</div></div><div class="wide" id="dates">${dateBox()}</div></div></section>
  <div class="desk"><section class="panel order"><h2>화면 순서</h2><p class="muted">맨 앞에 표지, 맨 뒤에 진도 적기가 저절로 붙습니다. 비어 있는 화면은 수업할 때 나오지 않습니다.</p>
  <ol>${l.screens.map(x=>`<li><button type="button" data-act="scPick" data-id="${x.id}" class="${isBlank(x)?'blank':''}" ${x===s?'aria-current="true"':''}>${screenLabel(x)}</button></li>`).join('')}</ol>
  <h3>화면 추가</h3><div class="acts">${Object.entries(KIND).map(([k,t])=>`<button type="button" class="btn" data-act="scAdd" data-v="${k}">${t}</button>`).join('')}</div>${pasteBox('screens','지금 있는 화면 뒤에 이어서 들어갑니다.','글 | 학습 목표 | 운율을 찾을 수 있다.')}</section>
@@ -63,7 +75,7 @@ const openEdit=l=>{S.edit=l;S.sel=l.screens[0]?.id;S.dirty=false;S.view='lessons
 const changed=sel=>{S.dirty=true;render();if(sel)$(sel)?.focus()};
 const LES_ACT={
  new(){openEdit(blank())}, edit(d){openEdit(clone(L(d.id)))},
- copy(d){openEdit({...clone(L(d.id)),id:null,title:(L(d.id).title+' (복제)').slice(0,80),ready:false,date:iso(workday())});S.dirty=true;toast('복제했습니다. 고친 뒤 저장하세요.')},
+ copy(d){openEdit({...clone(L(d.id)),id:null,title:(L(d.id).title+' (복제)').slice(0,80),ready:false,date:iso(workday()),dates:{}});S.dirty=true;toast('복제했습니다. 고친 뒤 저장하세요.')},
  cancel(){if(!leaveOk())return;S.edit=null;S.dirty=false;render(true)},
  lesDel(d){const l=L(d.id);if(!confirm(`‘${l.title}’ 수업을 삭제할까요? 되돌릴 수 없습니다.`))return;S.lessons=S.lessons.filter(x=>x!==l);render();toast('수업을 삭제했습니다.')},
  lesSave(d){const l=S.edit,ready=!!d.v;let e='';l.title=l.title.trim();
@@ -71,6 +83,9 @@ const LES_ACT={
   if(e){$('#lerr').textContent=e;return}
   l.ready=ready;l.mats=screenMats(l);if(l.id)S.lessons[S.lessons.findIndex(x=>x.id===l.id)]=l;else{l.id='L'+uid();S.lessons.push(l)}
   S.edit=null;S.dirty=false;render(true);toast('수업을 저장했습니다.')},
+ ttDates(){const l=S.edit;if(!l.date)return toast('수업 날짜를 먼저 고르세요.');
+  const cs=S.classes.filter(c=>l.cls.includes(c)),no=[];cs.forEach(c=>{const d=firstSlot(c,l.date);if(d)l.dates[c]=d;else no.push(ban(c))});
+  S.dirty=true;paintDates();$('[data-act=ttDates]').focus();toast(no.length?`시간표에 없는 반은 그대로 두었습니다: ${no.join(', ')}`:'시간표대로 채웠습니다. 날짜를 확인하세요.')},
  scPick(d){S.sel=d.id;render();$('.order [aria-current]').focus({preventScroll:true})},
  scAdd(d){const a=S.edit.screens,s=newScreen(d.v);a.splice(a.indexOf(picked())+1,0,s);S.sel=s.id;changed('.desk>section:last-child :is(input,textarea,select)')},
  scMove(d){const a=S.edit.screens,i=a.indexOf(picked()),j=i+(+d.n);if(j<0||j>=a.length)return;S.sel=a[i].id;a.splice(j,0,a.splice(i,1)[0]);changed(`[data-act=scMove][data-n="${d.n}"]`)},

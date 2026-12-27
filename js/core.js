@@ -21,6 +21,11 @@ function syncClasses(){CLASSES=Object.fromEntries(S.classes.map(c=>[c,{name:`${c
 const oneGrade=()=>new Set(S.classes.map(c=>c.split('-')[0])).size<2;
 const ban=c=>oneGrade()?c.split('-')[1]+'반':c+'반';
 const cnames=l=>!l.cls.length?'학급 미정':l.cls.length===S.classes.length&&l.cls.length>1?'모든 반':S.classes.filter(c=>l.cls.includes(c)).map(ban).join(', ');
+/* 수업 날짜. date가 기본이고, 다른 날 하는 반만 dates에 {반: 날짜}로 적는다 */
+const dateOf=(l,c)=>l.dates?.[c]||l.date;
+const lessonDays=l=>l.cls.length?[...new Set(l.cls.map(c=>dateOf(l,c)))].sort():[l.date];
+const clsOn=(l,w)=>S.classes.filter(c=>l.cls.includes(c)&&dateOf(l,c)===w);
+const lessonWhen=l=>{const a=lessonDays(l);return day(a[0])+(a.length>1?` 외 ${a.length-1}일`:'')};
 const L=id=>S.lessons.find(x=>x.id===id), M=id=>S.mats.find(x=>x.id===id);
 
 /* 표 붙여 넣기: 엑셀(탭)과 Claude가 만든 표(|)를 모두 읽는다 */

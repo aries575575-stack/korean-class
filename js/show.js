@@ -9,6 +9,8 @@ function nowClass(cs){
  return(a.filter(x=>TIME[x.p-1]<=hm).pop()||a[0]||{v:cs[0]||''}).v;
 }
 const showClasses=l=>l.cls.length?S.classes.filter(c=>l.cls.includes(c)):S.classes;
+/* 오늘 하기로 한 반이 있으면 그 반 가운데서 고른다 */
+const todayClasses=l=>{const a=clsOn(l,iso(Date.now()));return a.length?a:showClasses(l)};
 const showing=()=>S.show.draft?S.edit:L(S.show.id);
 const slides=l=>[{k:'cover'},...l.screens.filter(x=>!isBlank(x)).flatMap(slidesOf),...(S.show?.draft?[]:[{k:'end'}])];
 const slidesOf=x=>x.k==='quiz'?x.items.filter(q=>q.q.trim()).map((q,n,a)=>({k:'quiz',s:x,q,n,of:a.length})):[{k:x.k,s:x}];
@@ -57,7 +59,7 @@ function tmRun(){clearInterval(TM.id);TM.end=Date.now()+TM.left;TM.id=setInterva
 let audio;
 function beep(){try{[0,.35,.7].forEach(d=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+d;o.frequency.value=880;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.3)})}catch{}}
 Object.assign(ACT,{
- show(d){const l=L(d.id);tmStop();TM.of='';TM.left=6e5;S.show={id:l.id,i:0,c:nowClass(showClasses(l)),open:{},from:S.view};render(true)},
+ show(d){const l=L(d.id);tmStop();TM.of='';TM.left=6e5;S.show={id:l.id,i:0,c:nowClass(todayClasses(l)),open:{},from:S.view};render(true)},
  preview(){const x=S.edit.screens.find(s=>s.id===S.sel);tmStop();TM.of='';TM.left=6e5;S.show={id:S.edit.id,draft:true,i:0,c:'',open:{},from:'lessons'};S.show.i=Math.max(0,slides(S.edit).findIndex(a=>a.s&&a.s===x));render(true)},
  showEnd(){tmStop();if(document.fullscreenElement)document.exitFullscreen();S.view=S.show.from;S.show=null;render(true)},
  turn(d){const n=S.show.i+(+d.n);if(n<0||n>=slides(showing()).length)return;S.show.i=n;render(true)},

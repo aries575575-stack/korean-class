@@ -1,9 +1,9 @@
 /* 화면 그리기와 입력 처리 */
 const VIEWS={home:['홈',home],shelf:['수업',shelf],mats:['수업 자료함',mats],lessons:['수업 만들기',lessons],progress:['수업 진도표',progress],settings:['설정',settings]};
 function home(){
- const w=iso(workday()), ls=S.lessons.filter(l=>l.date===w);
+ const w=iso(workday()), ls=S.lessons.filter(l=>lessonDays(l).includes(w));
  return`<div class="head"><h1>${day(iso(Date.now()))} ${'일월화수목금토'[new Date().getDay()]}요일</h1><button class="btn main" data-act="new">새 수업 만들기</button></div><div class="stack">${timetable()}
- <section class="panel"><h2>${w===iso(Date.now())?'오늘':day(w)} 수업 자료</h2><ul class="rows tiles">${ls.map(l=>`<li style="background:${AREA[l.area]}"><div>${area(l.area)}<h2>${esc(l.title)}</h2><p class="muted">${cnames(l)} · ${l.ready?'준비 완료':'준비 중'}</p></div><div class="acts"><button class="btn main" data-act="show" data-id="${l.id}">수업 시작</button><button class="btn" data-act="edit" data-id="${l.id}">고치기</button></div></li>`).join('')||`<li>${empty('이 날짜로 만든 수업이 없습니다.')}</li>`}</ul></section></div>`;
+ <section class="panel"><h2>${w===iso(Date.now())?'오늘':day(w)} 수업 자료</h2><ul class="rows tiles">${ls.map(l=>`<li style="background:${AREA[l.area]}"><div>${area(l.area)}<h2>${esc(l.title)}</h2><p class="muted">${l.cls.length?clsOn(l,w).map(ban).join(', '):cnames(l)} · ${l.ready?'준비 완료':'준비 중'}</p></div><div class="acts"><button class="btn main" data-act="show" data-id="${l.id}">수업 시작</button><button class="btn" data-act="edit" data-id="${l.id}">고치기</button></div></li>`).join('')||`<li>${empty('이 날짜로 만든 수업이 없습니다.')}</li>`}</ul></section></div>`;
 }
 function render(focus){
  if(S.show&&!showing())S.show=null;
@@ -23,11 +23,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;FORM[f.dataset.form]?.(f,new FormData(f),m=>{f.querySelector('.err').textContent=m})});
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='q'){S.q=t.value;$('#mlist').innerHTML=matList()}
- else if(t.dataset.b&&S.edit){const p=t.dataset.b.split('.'),k=p.pop();p.reduce((o,x)=>o[x],S.edit)[k]='num'in t.dataset?+t.value:t.value;S.dirty=true;paintPreview()}
+ else if(t.dataset.b&&S.edit){const p=t.dataset.b.split('.'),k=p.pop();p.reduce((o,x)=>o[x],S.edit)[k]='num'in t.dataset?+t.value:t.value;S.dirty=true;if(k==='date')paintDates();paintPreview()}
 });
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='fa'){S.fa=t.value;$('#mlist').innerHTML=matList()}
- else if(t.dataset.list){const k=t.dataset.list,a=S.edit[k];if(t.checked)a.push(t.value);else a.splice(a.indexOf(t.value),1);S.dirty=true;$('[data-act=allCls]').textContent=allPicked()}
+ else if(t.dataset.list){const k=t.dataset.list,a=S.edit[k];if(t.checked)a.push(t.value);else a.splice(a.indexOf(t.value),1);S.dirty=true;$('[data-act=allCls]').textContent=allPicked();if(k==='cls')paintDates()}
 });
 /* 저장 상태 줄 */
 function showStatus(){

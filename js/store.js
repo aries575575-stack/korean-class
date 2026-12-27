@@ -13,7 +13,7 @@ const Store={
    classes:d.classes.map((id,sort)=>({id,sort})),
    materials:d.mats.map(({at,...m})=>({...m,created_at:new Date(at).toISOString()})),
    plan_items:d.plan.map((p,sort)=>({...p,sort})),
-   lessons:d.lessons.map(l=>({id:l.id,area:l.area,title:l.title,lesson_date:l.date||iso(Date.now()),ready:l.ready,...screenRow(l.screens)})),
+   lessons:d.lessons.map(l=>({id:l.id,area:l.area,title:l.title,lesson_date:l.date||iso(Date.now()),ready:l.ready,...screenRow(l.screens,l.dates)})),
    lesson_classes:d.lessons.flatMap(l=>l.cls.map(class_id=>({lesson_id:l.id,class_id}))),
    lesson_materials:d.lessons.flatMap(l=>l.mats.map((material_id,sort)=>({lesson_id:l.id,material_id,sort}))),
    progress:Object.entries(d.prog).map(([k,v])=>{const[class_id,plan_id]=k.split('|');return{class_id,plan_id,status:v.st,taught_on:v.date||null,note:v.note}}),
@@ -120,7 +120,8 @@ const Store={
    if(o.k==='act'||o.k==='write')o.min=mins(s.min);
    if(o.k==='write')o.rubric=arr(s.rubric||[]).map(v=>({name:str(v.name),desc:str(v.desc,500),max:Math.min(100,Math.max(1,parseInt(v.max)||1))}));
    return o};
-  const lessons=uniq(arr(d.lessons).map(l=>({id:id(l.id),title:str(l.title,80),area:ar(l.area),date:dt(l.date),ready:!!l.ready,cls:[...new Set(arr(l.cls))].filter(c=>classes.includes(c)),screens:uniq(arr(l.screens||l.task?.screens||oldScreens(l)).map(screen).filter(s=>s.k!=='mat'||!s.mid||has(mats,s.mid)))})).map(l=>({...l,mats:screenMats(l)})));
+  const days=(l,cls)=>{const from=l.dates||l.task?.dates||{};return Object.fromEntries(classes.filter(c=>cls.includes(c)&&dt(from[c])&&from[c]!==l.date).map(c=>[c,from[c]]))};
+  const lessons=uniq(arr(d.lessons).map(l=>({id:id(l.id),title:str(l.title,80),area:ar(l.area),date:dt(l.date),ready:!!l.ready,cls:[...new Set(arr(l.cls))].filter(c=>classes.includes(c)),screens:uniq(arr(l.screens||l.task?.screens||oldScreens(l)).map(screen).filter(s=>s.k!=='mat'||!s.mid||has(mats,s.mid)))})).map((l,i)=>({...l,mats:screenMats(l),dates:days({...d.lessons[i],date:l.date},l.cls)})));
   const prog={},base={},chg={};
   for(const[k,v]of Object.entries(d.prog||{})){const[c,p]=k.split('|');if(classes.includes(c)&&has(plan,p)&&['done','ing'].includes(v?.st))prog[k]={st:v.st,date:dt(v.date),note:str(v.note,40)}}
   for(const[k,v]of Object.entries(d.tt||{}))if(/^[0-4]\|[1-7]$/.test(k)&&v)base[k]=str(v,12);
