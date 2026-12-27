@@ -6,7 +6,7 @@ function home(){
  <section class="panel"><h2>${w===iso(Date.now())?'오늘':day(w)} 수업 자료</h2><ul class="rows tiles">${ls.map(l=>`<li style="background:${AREA[l.area]}"><div>${area(l.area)}<h2>${esc(l.title)}</h2><p class="muted">${cnames(l)} · ${l.ready?'준비 완료':'준비 중'}</p></div><button class="btn" data-act="edit" data-id="${l.id}">수업 열기</button></li>`).join('')||`<li>${empty('이 날짜로 만든 수업이 없습니다.')}</li>`}</ul></section></div>`;
 }
 function render(focus){
- $('#app').innerHTML=`<div class="shell"><nav class="nav" aria-label="메뉴"><b>${sticker('문학')}국어 수업</b>${Object.entries(VIEWS).map(([v,[t]])=>`<button data-act="view" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${t}</button>`).join('')}</nav><main>${VIEWS[S.view][1]()}</main></div>`;
+ $('#app').innerHTML=`<div class="shell"><nav class="nav" aria-label="메뉴"><b>${sticker('문학')}명냥이 국어 연구방</b>${Object.entries(VIEWS).map(([v,[t]])=>`<button data-act="view" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${t}</button>`).join('')}</nav><main>${VIEWS[S.view][1]()}</main></div>`;
  save();
  if(focus){scrollTo(0,0);const h=$('#app h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
 }
@@ -39,7 +39,7 @@ function showStatus(){
 const typing=()=>!!S.edit||!!S.medit||$('#pd').open||[...document.querySelectorAll('#app input:not(#q):not([type=file]),#app textarea')].some(e=>e.type==='checkbox'||e.type==='radio'?e.checked!==e.defaultChecked:e.value!==e.defaultValue);
 
 /* 로그인 */
-const loginForm=again=>`<form data-form="${again?'relogin':'login'}" class="stack" style="gap:16px"><div class="acts">${sticker('문학')}<h1 id="pdt">${again?'다시 로그인':'국어 수업 로그인'}</h1></div><div><label for="em">이메일</label><input id="em" name="email" type="email" autocomplete="username" required value="${again?esc(Store.email):''}"></div><div><label for="pw">비밀번호</label><input id="pw" name="password" type="password" autocomplete="current-password" required></div><label class="check"><input type="checkbox" name="keep">이 기기에서 로그인 유지</label><p class="muted">함께 쓰는 컴퓨터에서는 선택하지 마세요.</p><p class="err" role="alert"></p><button class="btn main">로그인</button></form>`;
+const loginForm=again=>`<form data-form="${again?'relogin':'login'}" class="stack" style="gap:16px"><div class="acts">${sticker('문학')}<h1 id="pdt">${again?'다시 로그인':'명냥이 국어 연구방'}</h1></div><div><label for="em">이메일</label><input id="em" name="email" type="email" autocomplete="username" required value="${again?esc(Store.email):''}"></div><div><label for="pw">비밀번호</label><input id="pw" name="password" type="password" autocomplete="current-password" required></div><label class="check"><input type="checkbox" name="keep">이 기기에서 로그인 유지</label><p class="muted">함께 쓰는 컴퓨터에서는 선택하지 마세요.</p><p class="err" role="alert"></p><button class="btn main">로그인</button></form>`;
 function showLogin(){$('#notice').hidden=true;$('#app').innerHTML=`<main class="login"><section class="panel">${loginForm(false)}</section></main>`}
 async function start(){
  $('#notice').hidden=true;$('#app').innerHTML='<main class="login"><p role="status">수업 자료를 불러오는 중입니다…</p></main>';
