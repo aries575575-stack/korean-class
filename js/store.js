@@ -3,7 +3,7 @@ const TABLES=[ /* 부모 표가 먼저. settings는 첫 올리기가 끝났다�
  ['classes',['id']],['materials',['id']],['plan_items',['id']],['lessons',['id']],['lesson_classes',['lesson_id','class_id']],['lesson_materials',['lesson_id','material_id']],
  ['progress',['class_id','plan_id']],['timetable',['weekday','period']],['timetable_changes',['on_date','period']],['settings',[]]];
 const Store={
- UI_KEYS:['dirty','view','q','fa','edit','medit','pe','wo'],
+ UI_KEYS:['dirty','view','q','fa','edit','medit','pe','wo','show'],
  status:'saved', base:null, ready:false, busy:false, pulled:0, uid:null,
  data(){return Object.fromEntries(Object.entries(S).filter(([k])=>!this.UI_KEYS.includes(k)))},
  toRows(raw){
