@@ -97,7 +97,8 @@ dialog{border:0;border-radius:22px;padding:24px;width:min(440px,calc(100vw - 32p
 .slot{width:100%;min-height:46px;border:1px solid transparent;border-radius:12px;background:#f7f5fb;padding:3px;line-height:1.3;font-size:.92rem}
 .slot:hover{border-color:var(--blue)}.slot.on{font-weight:700}.slot small{display:block;font-size:.75rem;font-weight:700;color:#7a3b00}
 .slot.chg{border:2px dashed #d98a4a}
-.slot small.ok{color:var(--green)}
+/* 완료한 수업은 회색 */
+:root{--gone:#d6d6da}.slot.fined{color:#55555f}.slot.fined small{color:#44444d}
 .side{flex-direction:column;align-items:stretch}
 .fin{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--lilac);border-radius:16px;padding:12px 14px}.fin>div{flex:1;min-width:0}
 /* 교사용 앱 */
