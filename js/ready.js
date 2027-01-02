@@ -30,7 +30,7 @@ function readyBox(){
   groups.has(l)?groups.get(l).push(x):groups.set(l,[x])}
  const who=a=>a.map(x=>`${ban(x.v)}(${x.p}교시)`).join(', ');
  const rows=[...groups].map(([l,a])=>{const e=lessonIssues(l);return`<li class="${e.length?'warn':'fine'}"><p class="muted">${who(a)}</p><h3>${e.length?'⚠️':'✅'} ${esc(l.title)}</h3>${e.length?`<ul class="lack">${e.map(v=>`<li><span>${esc(v.t)}</span>${v.m?`<button class="btn" data-act="matPut" data-id="${l.id}" data-m="${v.m}" aria-label="${esc(M(v.m).title)} 수업에 넣기">넣기</button>`:''}</li>`).join('')}</ul><button class="btn" data-act="edit" data-id="${l.id}">고치기</button>`:'<p class="muted">빠진 것이 없습니다.</p>'}</li>`});
- return`<section class="panel"><h2>${em('🔎')}수업 전 점검 <span class="muted" style="font-weight:400">${day(ds)}</span></h2><ul class="check-list">${rows.join('')}${none.map(({x})=>`<li class="warn"><p class="muted">${who([x])}</p><h3>⚠️ ${esc(x.plan.title)}</h3><p>진도에 맞는 수업이 아직 없습니다.</p></li>`).join('')}${over.length?`<li class="warn"><p class="muted">${over.join(', ')}</p><p>⚠️ 진도표에 남은 차시가 없습니다.</p></li>`:''}</ul></section>`;
+ return`<section class="panel ready"><h2>${em('🔎')}수업 전 점검 <span class="muted" style="font-weight:400">${day(ds)}</span></h2><ul class="check-list">${rows.join('')}${none.map(({x})=>`<li class="warn"><p class="muted">${who([x])}</p><h3>⚠️ ${esc(x.plan.title)}</h3><p>진도에 맞는 수업이 아직 없습니다.</p></li>`).join('')}${over.length?`<li class="warn"><p class="muted">${over.join(', ')}</p><p>⚠️ 진도표에 남은 차시가 없습니다.</p></li>`:''}</ul></section>`;
 }
 /* 백업 알림: 이 컴퓨터에서 백업한 지 14일이 지났거나 한 적이 없을 때. ‘나중에’를 누르면 3일 뒤 다시 알린다 */
 const BK_DAYS=14, BK_LATER='korean-teacher-backup-later';
