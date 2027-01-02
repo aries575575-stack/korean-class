@@ -18,6 +18,21 @@ function dayList(d){
 }
 /* 홈에서 바로 누르는 완료 단추 */
 const doneBtn=(x,date)=>!x.can?'':x.rec?.st==='done'?`<button type="button" class="btn" data-act="undone" data-c="${x.v}" data-id="${x.plan.id}" data-date="${date}" data-p="${x.p}" aria-label="${ban(x.v)} ${x.p}교시 완료 취소">완료 취소</button>`:`<button type="button" class="btn main" data-act="done" data-c="${x.v}" data-id="${x.plan.id}" data-date="${date}" data-p="${x.p}" aria-label="${ban(x.v)} ${x.p}교시 수업 완료">수업 완료</button>`;
+/* 차시에 맞는 수업 찾기: 차시의 「작품」 이름(없으면 차시 주제)이 수업 제목에 들어 있는지 본다.
+   여럿이면 그 반이 듣는 수업, 그날 수업, 준비 완료, 최신 순서로 고른다 */
+const plain=t=>t.replace(/[^\p{L}\p{N}]/gu,'');
+function lessonFor(p,c,date){
+ const names=[...p.title.matchAll(/[「『《〈]([^」』》〉]+)[」』》〉]/g)].map(m=>plain(m[1])).filter(Boolean), keys=names.length?names:[plain(p.title)].filter(Boolean);
+ const score=l=>(l.cls.includes(c)?4:0)+(l.cls.includes(c)&&dateOf(l,c)===date?2:0)+(l.ready?1:0);
+ return newest().filter(l=>{const t=plain(l.title);return t&&keys.some(k=>t.includes(k)||!names.length&&k.includes(t))}).sort((a,b)=>score(b)-score(a))[0];
+}
+/* 시간표 칸을 눌렀을 때의 수업 시작. 맞는 수업을 못 찾으면 직접 고르게 한다 */
+function startBox(x,date){
+ const l=x.plan&&lessonFor(x.plan,x.v,date), go=`<button type="button" class="btn main" data-act="slotGo" data-c="${x.v}" ${l?`data-id="${l.id}"`:''}>수업 시작</button>`;
+ if(l)return`<div class="fin"><div><b>▶️ ${esc(l.title)}</b><p class="muted">${l.ready?'진도에 맞는 수업입니다.':'진도에 맞는 수업이지만 아직 준비 중입니다.'}</p></div>${go}</div>`;
+ if(!S.lessons.length)return'';
+ return`<div class="fin"><div><label for="sg">${x.plan?'진도에 맞는 수업을 찾지 못했습니다. 직접 고르세요.':'남은 차시가 없습니다. 수업을 직접 고르세요.'}</label><select id="sg">${newest().map(q=>opt(q.id,q.title,'')).join('')}</select></div>${go}</div>`;
+}
 /* 방금 완료한 칸의 이전 기록. 취소하면 이 값으로 되돌린다 */
 const undoProg={};
 const afterDone=(d,m)=>{const inDlg=$('#pd').open;if(inDlg)$('#pd').close();render();
@@ -51,8 +66,9 @@ Object.assign(ACT,{
   else if(r?.note)S.prog[k]={...r,st:'ing'};else delete S.prog[k];
   delete undoProg[k];afterDone(d,'완료를 취소했습니다.')},
  week(d){S.wo=+d.n?(S.wo||0)+(+d.n):0;render();$(`[data-act=week][data-n="${d.n}"]`).focus()},
- slot(d){const dt=new Date(d.d+'T12:00'),v=slot(dt,d.p),x=Object.hasOwn(S.ttx,d.d+'|'+d.p),known=!v||CLASSES[v],les=dayList(dt).find(q=>q.p===+d.p),fb=les?doneBtn(les,d.d):'';
-  $('#pd').innerHTML=`<form data-form="slot" data-d="${d.d}" data-p="${d.p}" class="stack" style="gap:14px"><h2 id="pdt">${day(d.d)} ${DOW[dt.getDay()-1]}요일 ${d.p}교시</h2>${fb?`<div class="fin"><div><b>${ban(v)} · ${esc(les.plan.title)}</b><p class="muted">${les.rec?.st==='done'?'완료한 수업입니다.':'이 수업을 마쳤으면 눌러 주세요.'}</p></div>${fb}</div><h3>시간표 바꾸기</h3>`:''}<div><label for="sc">학급</label><select id="sc" name="c">${opt('','비어 있음',v)}${Object.keys(CLASSES).map(c=>opt(c,CLASSES[c].name,v)).join('')}${opt('*','직접 입력',known?'':'*')}</select></div><div id="scw" ${known?'hidden':''}><label for="sct">표시할 이름</label><input id="sct" name="t" type="text" maxlength="12" value="${known?'':esc(v)}" placeholder="예: 창체, 동아리"></div><div class="acts" style="gap:20px"><label class="check"><input type="radio" name="w" value="once" checked>이 주만 변경</label><label class="check"><input type="radio" name="w" value="all">매주 변경</label></div><p class="err" role="alert"></p><div class="acts"><button class="btn main">시간표 저장</button>${x?`<button type="button" class="btn red" data-act="slotBack" data-d="${d.d}" data-p="${d.p}">원래대로</button>`:''}<button type="button" class="btn" data-act="progClose">닫기</button></div></form>`;$('#pd').showModal()},
+ slot(d){const dt=new Date(d.d+'T12:00'),v=slot(dt,d.p),x=Object.hasOwn(S.ttx,d.d+'|'+d.p),known=!v||CLASSES[v],les=dayList(dt).find(q=>q.p===+d.p),fb=les?doneBtn(les,d.d):'',go=les&&CLASSES[v]?startBox(les,d.d):'';
+  $('#pd').innerHTML=`<form data-form="slot" data-d="${d.d}" data-p="${d.p}" class="stack" style="gap:14px"><h2 id="pdt">${day(d.d)} ${DOW[dt.getDay()-1]}요일 ${d.p}교시${les&&CLASSES[v]?' · '+ban(v):''}</h2>${les?.plan?`<p>${esc(les.plan.title)}</p>`:''}${go}${fb?`<div class="fin"><div><b>${les.rec?.st==='done'?'✅ 완료':'수업을 마쳤나요?'}</b><p class="muted">${les.rec?.st==='done'?'완료한 수업입니다.':'이 수업을 마쳤으면 눌러 주세요.'}</p></div>${fb}</div>`:''}${go||fb?'<h3>시간표 바꾸기</h3>':''}<div><label for="sc">학급</label><select id="sc" name="c">${opt('','비어 있음',v)}${Object.keys(CLASSES).map(c=>opt(c,CLASSES[c].name,v)).join('')}${opt('*','직접 입력',known?'':'*')}</select></div><div id="scw" ${known?'hidden':''}><label for="sct">표시할 이름</label><input id="sct" name="t" type="text" maxlength="12" value="${known?'':esc(v)}" placeholder="예: 창체, 동아리"></div><div class="acts" style="gap:20px"><label class="check"><input type="radio" name="w" value="once" checked>이 주만 변경</label><label class="check"><input type="radio" name="w" value="all">매주 변경</label></div><p class="err" role="alert"></p><div class="acts"><button class="btn main">시간표 저장</button>${x?`<button type="button" class="btn red" data-act="slotBack" data-d="${d.d}" data-p="${d.p}">원래대로</button>`:''}<button type="button" class="btn" data-act="progClose">닫기</button></div></form>`;$('#pd').showModal()},
+ slotGo(d){const id=d.id||$('#sg').value;$('#pd').close();ACT.show({id,c:d.c})},
  slotBack(d){delete S.ttx[d.d+'|'+d.p];$('#pd').close();render();refSlot(d.d,d.p);toast('매주 시간표로 되돌렸습니다.')}
 });
 document.addEventListener('change',e=>{if(e.target.id==='sc')$('#scw').hidden=e.target.value!=='*'});
