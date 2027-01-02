@@ -30,7 +30,7 @@ const SLIDE={
  act:(l,{s})=>`<h1>${em('🙌')}${esc(s.title||'활동')}</h1>${timerBox(s)}${bodyBox(s)}`,
  write(l,{s}){const r=s.rubric.filter(x=>x.name.trim());return`<h1>${em('✍️')}${esc(s.title||'글쓰기')}</h1>${timerBox(s)}${bodyBox(s)}${r.length?`<h2>채점 기준</h2><ul class="rubric">${r.map(x=>`<li><b>${esc(x.name)}</b><span>${esc(x.desc)}</span><b>${x.max}점</b></li>`).join('')}</ul>`:''}`},
  quiz(l,{s,q,n,of}){const k=s.id+'-'+n,on=revealed(k);
-  return`<p class="qn">🎯 퀴즈 ${n+1} / ${of}</p><h1 class="q">${esc(q.q)}</h1><ol class="opts">${q.opts.map((o,j)=>`<li class="${on?j===q.ans?'right':'dim':''}"><span>${'①②③④'[j]}</span><span>${esc(o)}${on&&j===q.ans?' <b>✅ 정답</b>':''}</span></li>`).join('')}</ol>${answerBtn(k,'정답')}${on&&q.why?`<p class="why">${esc(q.why)}</p>`:''}`},
+  return`<p class="qn">🎯 퀴즈 ${n+1} / ${of}</p><h1 class="q">${esc(q.q)}</h1><ol class="opts">${q.opts.map((o,j)=>({o,j})).filter(x=>x.o.trim()).map(({o,j},i)=>`<li class="${on?j===q.ans?'right':'dim':''}"><span>${'①②③④'[i]}</span><span>${esc(o)}${on&&j===q.ans?' <b>✅ 정답</b>':''}</span></li>`).join('')}</ol>${answerBtn(k,'정답')}${on&&q.why?`<p class="why">${esc(q.why)}</p>`:''}`},
  end(l){
   const cs=showClasses(l), c=S.show.c, today=iso(Date.now());
   if(!cs.length)return`<h1>${em('🎉')}수업 마무리</h1><p>설정에서 학급을 추가하면 여기서 진도를 적을 수 있습니다.</p>`;
@@ -43,26 +43,31 @@ function stage(){
  const l=showing(), a=slides(l), i=S.show.i=Math.min(S.show.i,a.length-1), x=a[i].s;
  /* 다른 활동으로 넘어오면 그 활동에 정해 둔 시간으로 맞춘다. 가고 있는 타이머는 건드리지 않는다 */
  if(x?.min&&!TM.end&&TM.of!==x.id){TM.of=x.id;TM.left=x.min*6e4}
- return`<div class="stage" style="--fs:${SIZES[size]}px"><header><span class="stitle">${i?esc(l.title):''}</span><output class="tm mini" ${x?.min?'hidden':''}></output><div class="acts"><button class="btn" data-act="size" data-n="-1" aria-label="글자 작게" ${size?'':'disabled'}>가−</button><button class="btn" data-act="size" data-n="1" aria-label="글자 크게" ${size<SIZES.length-1?'':'disabled'}>가+</button>${document.fullscreenEnabled?`<button class="btn" data-act="full">${document.fullscreenElement?'전체 화면 끄기':'전체 화면'}</button>`:''}<button class="btn" data-act="showEnd">${S.show.draft?'편집으로 돌아가기':'수업 화면 닫기'}</button></div></header>
+ return`<div class="stage" style="--fs:${SIZES[size]}px"><header><span class="stitle">${i?esc(l.title):''}</span><output class="tm mini" ${x?.min?'hidden':''}></output><div class="acts"><button class="btn" data-act="size" data-n="-1" aria-label="글자 작게" ${size?'':'disabled'}>가−</button><button class="btn" data-act="size" data-n="1" aria-label="글자 크게" ${size<SIZES.length-1?'':'disabled'}>가+</button>${floatBtn()}${document.fullscreenEnabled?`<button class="btn" data-act="full">${document.fullscreenElement?'전체 화면 끄기':'전체 화면'}</button>`:''}<button class="btn" data-act="showEnd">${S.show.draft?'편집으로 돌아가기':'수업 화면 닫기'}</button></div></header>
  <main class="slide s-${a[i].k}">${SLIDE[a[i].k](l,a[i])}</main>
  <footer><button class="btn" data-act="turn" data-n="-1" ${i?'':'disabled'}>이전</button><span>${i+1} / ${a.length}</span><button class="btn main" data-act="turn" data-n="1" ${i<a.length-1?'':'disabled'}>다음</button></footer></div>`;
 }
 /* 타이머: 화면을 다시 그리지 않고 숫자만 바꾼다. 장을 넘겨도 계속 간다 */
-const TM={left:6e5,end:0,id:0,of:''};
+const TM={left:6e5,end:0,id:null,of:''};
+/* 다른 탭(캔바, 유튜브)을 보는 동안 브라우저가 이 탭의 시계를 늦추므로 워커에서 잰다 */
+const TICK=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'}));
+function ticker(f){try{const w=new Worker(TICK);w.onmessage=f;return()=>w.terminate()}catch{const i=setInterval(f,250);return()=>clearInterval(i)}}
+function tmSound(){try{audio??=new AudioContext();audio.resume()}catch{}}
 const tmLeft=()=>TM.end?Math.max(0,TM.end-Date.now()):TM.left;
 function tmPaint(){
  const s=Math.ceil(tmLeft()/1000), t=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
- document.querySelectorAll('.tm:not(.pv .tm)').forEach(e=>{const mini=e.classList.contains('mini');e.textContent=mini&&!TM.end&&s?'':s?t:'시간 끝';e.classList.toggle('over',!s)});
- const b=$('.tmgo');if(b){b.textContent=TM.end?'잠깐 멈춤':'시작';b.disabled=!s}
+ const f=FT.win?.document;f?.body.classList.toggle('over',!s);
+ [...document.querySelectorAll('.tm:not(.pv .tm)'),...(f?f.querySelectorAll('.tm'):[])].forEach(e=>{const mini=e.classList.contains('mini');e.textContent=mini&&!TM.end&&s?'':s?t:'시간 끝';e.classList.toggle('over',!s)});
+ for(const b of[$('.tmgo'),f?.querySelector('.tmgo')])if(b){b.textContent=TM.end?'잠깐 멈춤':'시작';b.disabled=!s}
 }
-function tmStop(){TM.left=tmLeft();TM.end=0;clearInterval(TM.id)}
-function tmRun(){clearInterval(TM.id);TM.end=Date.now()+TM.left;TM.id=setInterval(()=>{if(!tmLeft()){tmStop();beep()}tmPaint()},250)}
+function tmStop(){TM.left=tmLeft();TM.end=0;TM.id?.();TM.id=null}
+function tmRun(){TM.id?.();TM.end=Date.now()+TM.left;TM.id=ticker(()=>{if(!TM.end)return;if(!tmLeft()){tmStop();beep()}tmPaint()})}
 let audio;
 function beep(){try{[0,.35,.7].forEach(d=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+d;o.frequency.value=880;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.3)})}catch{}}
 Object.assign(ACT,{
- show(d){const l=L(d.id);tmStop();TM.of='';TM.left=6e5;S.show={id:l.id,i:0,c:d.c||nowClass(todayClasses(l)),open:{},from:S.view};render(true)},
- preview(){const x=S.edit.screens.find(s=>s.id===S.sel);tmStop();TM.of='';TM.left=6e5;S.show={id:S.edit.id,draft:true,i:0,c:'',open:{},from:'lessons'};S.show.i=Math.max(0,slides(S.edit).findIndex(a=>a.s&&a.s===x));render(true)},
- showEnd(){tmStop();if(document.fullscreenElement)document.exitFullscreen();S.view=S.show.from;S.show=null;render(true)},
+ show(d){const l=L(d.id);tmReset();S.show={id:l.id,i:0,c:d.c||nowClass(todayClasses(l)),open:{},from:S.view};render(true)},
+ preview(){const x=S.edit.screens.find(s=>s.id===S.sel);tmReset();S.show={id:S.edit.id,draft:true,i:0,c:'',open:{},from:'lessons'};S.show.i=Math.max(0,slides(S.edit).findIndex(a=>a.s&&a.s===x));render(true)},
+ showEnd(){if(!FT.win)tmStop();if(document.fullscreenElement)document.exitFullscreen();S.view=S.show.from;S.show=null;render(true)},
  turn(d){const n=S.show.i+(+d.n);if(n<0||n>=slides(showing()).length)return;S.show.i=n;render(true)},
  answer(d){S.show.open[d.k]=!S.show.open[d.k];render();$('[data-act=answer]').focus()},
  showCls(d){S.show.c=d.c;render();$(`[data-act=showCls][data-c="${d.c}"]`).focus()},
@@ -70,7 +75,7 @@ Object.assign(ACT,{
  full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('전체 화면으로 바꾸지 못했습니다. F11 키를 눌러 보세요.'))},
  tmSet(d){tmStop();TM.left=d.n*6e4;tmPaint()},
  tmAdd(){if(TM.end)TM.end+=6e4;else TM.left+=6e4;tmPaint()},
- tmGo(){if(TM.end)tmStop();else{try{audio??=new AudioContext();audio.resume()}catch{}tmRun()}tmPaint()}
+ tmGo(){if(TM.end)tmStop();else{tmSound();tmRun()}tmPaint()}
 });
 document.addEventListener('fullscreenchange',()=>{const b=$('[data-act=full]');if(b)b.textContent=document.fullscreenElement?'전체 화면 끄기':'전체 화면'});
 /* 화살표로 넘기고, 발표용 리모컨(PageUp·PageDown)은 긴 글을 끝까지 내린 뒤에 넘긴다 */

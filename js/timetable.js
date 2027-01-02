@@ -21,8 +21,9 @@ const doneBtn=(x,date)=>!x.can?'':x.rec?.st==='done'?`<button type="button" clas
 /* 차시에 맞는 수업 찾기: 차시의 「작품」 이름(없으면 차시 주제)이 수업 제목에 들어 있는지 본다.
    여럿이면 그 반이 듣는 수업, 그날 수업, 준비 완료, 최신 순서로 고른다 */
 const plain=t=>t.replace(/[^\p{L}\p{N}]/gu,'');
+const workNames=p=>[...p.title.matchAll(/[「『《〈]([^」』》〉]+)[」』》〉]/g)].map(m=>plain(m[1])).filter(Boolean);
 function lessonFor(p,c,date){
- const names=[...p.title.matchAll(/[「『《〈]([^」』》〉]+)[」』》〉]/g)].map(m=>plain(m[1])).filter(Boolean), keys=names.length?names:[plain(p.title)].filter(Boolean);
+ const names=workNames(p), keys=names.length?names:[plain(p.title)].filter(Boolean);
  const score=l=>(l.cls.includes(c)?4:0)+(l.cls.includes(c)&&dateOf(l,c)===date?2:0)+(l.ready?1:0);
  return newest().filter(l=>{const t=plain(l.title);return t&&keys.some(k=>t.includes(k)||!names.length&&k.includes(t))}).sort((a,b)=>score(b)-score(a))[0];
 }

@@ -97,6 +97,11 @@ dialog{border:0;border-radius:22px;background:var(--surface);padding:26px;width:
 body:has(.login){min-height:100vh;background:url(../img/hero.jpg) 60% 50%/cover}.login>p{color:#fff}
 @media(min-width:901px){.login{margin-left:9vw}}
 
+/* 수업 전 점검, 백업 알림 */
+.check-list{display:grid;gap:10px}.check-list>li{border-radius:14px;padding:14px 16px;background:var(--blue-soft)}.check-list>.warn{background:var(--butter)}.check-list .muted{color:#4d5855}
+.lack{display:grid;gap:6px;margin:6px 0 10px}.lack li{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:.95rem}.lack .btn{flex:none}
+.backup{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:20px;padding:16px 24px;border-left:6px solid var(--clay)}
+
 /* 시간표 */
 .tt{border-collapse:separate;border-spacing:4px;width:calc(100% + 8px);margin:0 -4px;table-layout:fixed}
 .tt th{font-weight:500;padding:8px 2px}.tt th:first-child{width:50px}.tt th small{display:block;font-size:.75rem;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}

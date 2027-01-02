@@ -7,7 +7,7 @@ function lessons(){
 const ASK={
  screens:'중학교 국어 [수업 주제] 수업에서 교실 화면에 띄울 내용을 만들어 줘. 머리글 없이 한 줄에 하나씩 "종류 | 제목 | 내용 | 시간(분)" 형식의 표로만 답해 줘. 종류는 글, 질문, 활동, 글쓰기 가운데 하나야. 질문은 제목에 발문을, 내용에 예시 답을 써 줘. 시간은 활동과 글쓰기에만 숫자로 쓰고 나머지는 비워 줘. 내용 안에서 줄을 바꿀 때는 <br>을 써 줘.',
  rubric:'중학교 국어 [활동 이름] 과제의 채점 기준을 만들어 줘. 머리글 없이 한 줄에 하나씩 "평가 요소 | 설명 | 배점" 형식의 표로만 답해 줘.',
- quiz:'중학교 국어 [학습 내용]을 확인하는 선택형 문항 5개를 만들어 줘. 머리글 없이 한 줄에 하나씩 "문항 | 보기1 | 보기2 | 보기3 | 보기4 | 정답 번호 | 해설" 형식의 표로만 답해 줘.'};
+ quiz:'중학교 국어 [학습 내용]을 확인하는 선택형 문항 5개를 만들어 줘. 머리글 없이 한 줄에 하나씩 "문항 | 보기1 | 보기2 | 보기3 | 보기4 | 정답 번호 | 해설" 형식의 표로만 답해 줘. 보기가 2개나 3개면 남는 보기 칸은 비워 줘.'};
 const allPicked=()=>S.edit.cls.length===S.classes.length?'모두 해제':'모두 선택';
 const pasteBox=(k,note,fmt)=>`<details><summary>표로 한꺼번에 넣기</summary><div class="stack" style="gap:10px"><p class="muted">Claude에게 아래 문장으로 요청한 뒤, 받은 표를 검토해서 붙여 넣으세요. ${note}</p><textarea readonly aria-label="Claude에 보낼 요청 문장" id="ask-${k}">${esc(ASK[k])}</textarea><div><button type="button" class="btn" data-act="ask" data-v="${k}">요청 문장 복사</button></div><label for="p-${k}">표 붙여 넣기</label><textarea id="p-${k}" placeholder="${fmt}"></textarea><p class="err" id="e-${k}" role="alert"></p><div><button type="button" class="btn" data-act="paste" data-v="${k}">표 넣기</button></div></div></details>`;
 const picked=()=>S.edit.screens.find(s=>s.id===S.sel)||S.edit.screens[0];
@@ -20,7 +20,7 @@ function screenForm(s,i){
  if(s.k==='act')return line('title','활동 이름',s.title,200)+text('body','안내',s.body)+mins;
  if(s.k==='mat')return S.mats.length?`<div><label for="s-mid">자료함에서 고르기</label><select id="s-mid" data-b="${p}mid">${opt('','고르세요',s.mid)}${[...S.mats].sort((a,b)=>b.at-a.at).map(m=>opt(m.id,`${m.title} (${m.area}, ${matKind(m)})`,s.mid)).join('')}</select></div>`:empty('자료함이 비어 있습니다. 이 수업을 저장한 뒤 수업 자료함에서 자료를 등록하세요.');
  if(s.k==='write')return line('title','과제 이름',s.title,200)+text('body','안내',s.body)+mins+`<div><h3>채점 기준 (총 ${sum(s.rubric.map(r=>r.max))}점)</h3><ul class="edits">${s.rubric.map((r,j)=>`<li class="rub"><input type="text" aria-label="${j+1}번째 평가 요소" placeholder="평가 요소" data-b="${p}rubric.${j}.name" maxlength="200" value="${esc(r.name)}"><input type="text" aria-label="${j+1}번째 설명" placeholder="설명" data-b="${p}rubric.${j}.desc" maxlength="500" value="${esc(r.desc)}"><input type="number" aria-label="${j+1}번째 배점" data-num min="1" max="100" data-b="${p}rubric.${j}.max" value="${r.max}"><button type="button" class="btn" data-act="rowDel" data-v="rubric" data-i="${j}" aria-label="${j+1}번째 채점 기준 삭제">삭제</button></li>`).join('')}</ul><button type="button" class="btn" data-act="rowAdd" data-v="rubric">기준 추가</button></div>`+pasteBox('rubric','지금 있는 채점 기준은 새 표로 바뀝니다.','작품 이해 | 인물의 말을 근거로 썼는가 | 10');
- return`<ol class="edits">${s.items.map((q,j)=>`<li class="stack" style="gap:8px"><div class="head" style="margin:0"><h3>${j+1}번</h3><button type="button" class="btn" data-act="rowDel" data-v="items" data-i="${j}" aria-label="${j+1}번 문항 삭제">삭제</button></div><textarea class="short" aria-label="${j+1}번 문항" placeholder="문항" data-b="${p}items.${j}.q" maxlength="1000">${esc(q.q)}</textarea><div class="fields" style="gap:8px">${q.opts.map((o,n)=>`<input type="text" aria-label="${j+1}번 보기 ${n+1}" placeholder="보기 ${n+1}" data-b="${p}items.${j}.opts.${n}" maxlength="300" value="${esc(o)}">`).join('')}<select aria-label="${j+1}번 정답" data-num data-b="${p}items.${j}.ans">${[0,1,2,3].map(n=>opt(String(n),`정답 ${'①②③④'[n]}`,String(q.ans))).join('')}</select><input type="text" aria-label="${j+1}번 해설" placeholder="해설 (선택)" data-b="${p}items.${j}.why" maxlength="1000" value="${esc(q.why)}"></div></li>`).join('')}</ol><div><button type="button" class="btn" data-act="rowAdd" data-v="items">문항 추가</button></div>`+pasteBox('quiz','지금 있는 문항은 새 표로 바뀝니다.','문항 | 보기1 | 보기2 | 보기3 | 보기4 | 2 | 해설');
+ return`<p class="muted">보기는 2개만 써도 됩니다. 비워 둔 보기는 수업 화면에 나오지 않습니다.</p><ol class="edits">${s.items.map((q,j)=>`<li class="stack" style="gap:8px"><div class="head" style="margin:0"><h3>${j+1}번</h3><button type="button" class="btn" data-act="rowDel" data-v="items" data-i="${j}" aria-label="${j+1}번 문항 삭제">삭제</button></div><textarea class="short" aria-label="${j+1}번 문항" placeholder="문항" data-b="${p}items.${j}.q" maxlength="1000">${esc(q.q)}</textarea><div class="fields" style="gap:8px">${q.opts.map((o,n)=>`<input type="text" aria-label="${j+1}번 보기 ${n+1}" placeholder="보기 ${n+1}${n>1?' (선택)':''}" data-b="${p}items.${j}.opts.${n}" maxlength="300" value="${esc(o)}">`).join('')}<select aria-label="${j+1}번 정답" data-num data-b="${p}items.${j}.ans">${[0,1,2,3].map(n=>opt(String(n),`정답 ${'①②③④'[n]}`,String(q.ans))).join('')}</select><input type="text" aria-label="${j+1}번 해설" placeholder="해설 (선택)" data-b="${p}items.${j}.why" maxlength="1000" value="${esc(q.why)}"></div></li>`).join('')}</ol><div><button type="button" class="btn" data-act="rowAdd" data-v="items">문항 추가</button></div>`+pasteBox('quiz','지금 있는 문항은 새 표로 바뀝니다.','문항 | 보기1 | 보기2 | 보기3 | 보기4 | 2 | 해설');
 }
 const screenLabel=s=>`<small>${KEMO[s.k]} ${KIND[s.k]}${isBlank(s)?' · 비어 있음':''}</small><span>${esc(screenName(s))}</span>`;
 /* 반마다 수업하는 날이 다를 때 적는 칸. 비워 둔 반은 위의 수업 날짜를 따른다 */
@@ -65,7 +65,7 @@ function parse(k,txt){
    if(!kind||c.length<3||c.length>4||!c[1])errs.push(`${n}번째 줄: 종류(글, 질문, 활동, 글쓰기), 제목, 내용, 시간(분)이 필요합니다.`);
    else out.push({...newScreen(kind),title:t(c[1]).slice(0,200),body:t(c[2]).slice(0,5000),...(kind==='act'||kind==='write'?{min:Math.min(90,parseInt(c[3])||0)}:{})});continue}
   if(k==='rubric'){const max=parseInt(c[2]);if(c.length!==3||!c[0]||!(max>0&&max<=100))errs.push(`${n}번째 줄: 평가 요소, 설명, 배점(1~100)이 필요합니다.`);else out.push({name:c[0],desc:c[1],max})}
-  else{const a=parseInt(c[5]);if(c.length!==7||c.slice(0,5).some(x=>!x)||!(a>=1&&a<=4))errs.push(`${n}번째 줄: 문항, 보기 4개, 정답 번호(1~4), 해설이 필요합니다.`);else out.push({q:c[0],opts:c.slice(1,5),ans:a-1,why:c[6]})}
+  else{const a=parseInt(c[5]);if(c.length!==7||c.slice(0,3).some(x=>!x)||!(a>=1&&a<=4)||!c[a])errs.push(`${n}번째 줄: 문항, 보기 4칸(2칸은 비워도 됩니다), 정답 번호, 해설이 필요합니다.`);else out.push({q:c[0],opts:c.slice(1,5),ans:a-1,why:c[6]})}
  }
  if(!out.length&&!errs.length)errs.push('붙여 넣은 표가 없습니다.');
  return{out,errs};
@@ -79,7 +79,7 @@ const LES_ACT={
  cancel(){if(!leaveOk())return;S.edit=null;S.dirty=false;render(true)},
  lesDel(d){const l=L(d.id);if(!confirm(`‘${l.title}’ 수업을 삭제할까요? 되돌릴 수 없습니다.`))return;S.lessons=S.lessons.filter(x=>x!==l);render();toast('수업을 삭제했습니다.')},
  lesSave(d){const l=S.edit,ready=!!d.v;let e='';l.title=l.title.trim();
-  if(!l.title)e='수업 제목을 입력하세요.';else if(!l.date)e='수업 날짜를 고르세요.';else if(ready&&!l.cls.length)e='수업할 학급을 고르세요.';else if(ready&&l.screens.every(isBlank))e='내용이 있는 화면을 하나 이상 만들어 주세요.';
+  if(!l.title)e='수업 제목을 입력하세요.';else if(!l.date)e='수업 날짜를 고르세요.';else if(ready&&!l.cls.length)e='수업할 학급을 고르세요.';else if(ready&&l.screens.every(isBlank))e='내용이 있는 화면을 하나 이상 만들어 주세요.';else if(ready&&quizErrs(l).length)e=quizErrs(l).join('\n');
   if(e){$('#lerr').textContent=e;return}
   l.ready=ready;l.mats=screenMats(l);if(l.id)S.lessons[S.lessons.findIndex(x=>x.id===l.id)]=l;else{l.id='L'+uid();S.lessons.push(l)}
   S.edit=null;S.dirty=false;render(true);toast('수업을 저장했습니다.')},
