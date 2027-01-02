@@ -2,7 +2,7 @@
 const newest=()=>[...S.lessons].sort((a,b)=>b.date.localeCompare(a.date));
 function shelf(){
  const a=newest(), today=iso(Date.now());
- return`<div class="head"><h1>수업 책장</h1><button class="btn main" data-act="new">새 수업 만들기</button></div>${a.length?`<ul class="shelf">${a.map(l=>`<li><button class="book" style="--cover:${CLOTH[l.area]}" data-act="book" data-id="${l.id}" title="${esc(l.title)}"><span class="bdate">${lessonWhen(l)}${lessonDays(l).includes(today)?' · 오늘':''}</span><b>${esc(l.title)}</b><span class="bfoot">${sticker(l.area)}<span>${cnames(l)}${l.ready?'':'<br>준비 중'}</span></span></button></li>`).join('')}</ul>`:`<section class="panel">${empty('아직 꽂힌 수업이 없습니다. 새 수업을 만들면 여기에 책으로 꽂힙니다.')}</section>`}`;
+ return`<div class="head"><h1>수업 책장</h1><button class="btn main" data-act="new">새 수업 만들기</button></div>${a.length?`<ul class="shelf">${a.map(l=>`<li><button class="book" style="--cover:${CLOTH[l.area]}" data-act="book" data-id="${l.id}" title="${esc(l.title)}"><span class="bdate">${lessonWhen(l)}${lessonDays(l).includes(today)?' · 오늘':''}</span><b>${esc(l.title)}</b><span class="bfoot">${sticker(l.area)}<span>${cnames(l)}${l.ready?'':' · 준비 중'}</span></span></button></li>`).join('')}</ul>`:`<section class="panel">${empty('아직 꽂힌 수업이 없습니다. 새 수업을 만들면 여기에 책으로 꽂힙니다.')}</section>`}`;
 }
 Object.assign(ACT,{
  book(d){const l=L(d.id),go=(v,t,c='')=>`<button class="btn ${c}" data-act="bookGo" data-v="${v}" data-id="${l.id}">${t}</button>`;

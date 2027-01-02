@@ -21,7 +21,7 @@ const bodyBox=x=>x.body.trim()?`<div class="pre">${esc(x.body)}</div>`:'';
 const SLIDE={
  cover(l){
   const todo=l.screens.filter(x=>!isBlank(x)&&x.k!=='ask').map(screenName);
-  return`<div class="cover" style="background:${CLOTH[l.area]}">${area(l.area)}<h1>${esc(l.title)}</h1>${todo.length?`<ol>${todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}</div>`;
+  return`<div class="cover" data-g="${STICKER[l.area]}" style="background:${CLOTH[l.area]}">${area(l.area)}<h1>${esc(l.title)}</h1>${todo.length?`<ol>${todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}</div>`;
  },
  text:(l,{s})=>`<h1>${esc(s.title)}</h1>${bodyBox(s)}`,
  ask:(l,{s})=>`<p class="qn">생각해 봅시다</p><h1 class="q big">${esc(s.title)}</h1>${s.body.trim()?answerBtn(s.id,'예시 답')+(revealed(s.id)?`<div class="why pre">${esc(s.body)}</div>`:''):''}`,

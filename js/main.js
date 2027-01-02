@@ -1,14 +1,14 @@
 /* 화면 그리기와 입력 처리 */
 const VIEWS={home:['홈',home],shelf:['수업',shelf],mats:['수업 자료함',mats],lessons:['수업 만들기',lessons],progress:['수업 진도표',progress],settings:['설정',settings]};
 function home(){
- const w=iso(workday()), ls=S.lessons.filter(l=>lessonDays(l).includes(w));
- return`<div class="head"><h1>${day(iso(Date.now()))} ${'일월화수목금토'[new Date().getDay()]}요일</h1><button class="btn main" data-act="new">새 수업 만들기</button></div><div class="stack">${timetable()}
- <section class="panel"><h2>${w===iso(Date.now())?'오늘':day(w)} 수업 자료</h2><ul class="rows tiles">${ls.map(l=>`<li style="background:${AREA[l.area]}"><div>${area(l.area)}<h2>${esc(l.title)}</h2><p class="muted">${l.cls.length?clsOn(l,w).map(ban).join(', '):cnames(l)} · ${l.ready?'준비 완료':'준비 중'}</p></div><div class="acts"><button class="btn main" data-act="show" data-id="${l.id}">수업 시작</button><button class="btn" data-act="edit" data-id="${l.id}">고치기</button></div></li>`).join('')||`<li>${empty('이 날짜로 만든 수업이 없습니다.')}</li>`}</ul></section></div>`;
+ const d=workday(), w=iso(d), ls=S.lessons.filter(l=>lessonDays(l).includes(w));
+ return`<section class="hero"><div class="when"><p>${w===iso(Date.now())?'오늘':'다음 수업일'}</p><h1><span>${d.getMonth()+1}월</span> <b>${d.getDate()}</b><i>일</i> <span>${DOW[d.getDay()-1]}요일</span></h1><button class="btn" data-act="new">새 수업 만들기</button></div>${todayCards(d)}</section>
+ <div class="two home">${timetable()}<section class="kit"><h2>${w===iso(Date.now())?'오늘':day(w)} 수업 자료</h2><ul>${ls.map(l=>`<li style="--c:${CLOTH[l.area]}"><p>${esc(l.area)} · ${l.cls.length?clsOn(l,w).map(ban).join(', '):cnames(l)}${l.ready?'':' · 준비 중'}</p><h3>${esc(l.title)}</h3><div class="acts"><button class="btn main" data-act="show" data-id="${l.id}">수업 시작</button><button class="btn" data-act="edit" data-id="${l.id}">고치기</button></div></li>`).join('')||`<li class="none">${empty('이 날짜로 만든 수업이 없습니다.')}</li>`}</ul></section></div>`;
 }
 function render(focus){
  if(S.show&&!showing())S.show=null;
  document.body.classList.toggle('show',!!S.show);
- $('#app').innerHTML=S.show?stage():`<div class="shell"><nav class="nav" aria-label="메뉴"><b>${mark()}<span>명냥이<br> 국어 연구방</span></b><div>${Object.entries(VIEWS).map(([v,[t]])=>`<button data-act="view" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${t}</button>`).join('')}</div></nav><main>${VIEWS[S.view][1]()}</main></div>`;
+ $('#app').innerHTML=S.show?stage():`<div class="shell"><header class="top"><b class="brand">${mark()}명냥이 국어 연구방</b><nav class="nav" aria-label="메뉴">${Object.entries(VIEWS).map(([v,[t]])=>`<button data-act="view" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${t}</button>`).join('')}</nav></header><main>${VIEWS[S.view][1]()}</main></div>`;
  const cur=$('.nav [aria-current]');if(cur)cur.parentNode.scrollLeft=cur.offsetLeft-60; /* 휴대폰에서 지금 메뉴가 잘리지 않게 */
  if(S.show)tmPaint();else if(S.edit)paintPreview();
  save();
