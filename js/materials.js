@@ -3,7 +3,7 @@ const matKind=m=>m.body?'본문':!m.link?'자료':/canva\.com/i.test(m.link)?'�
 const matBody=m=>(m.body?`<details><summary>본문 보기</summary><div class="poem">${esc(m.body)}</div></details>`:'')+(m.link?`<p><a href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">링크 열기</a></p>`:'');
 function mats(){
  const e=S.medit?M(S.medit):null;
- return`<div class="head"><h1>수업 자료함</h1></div><div class="stack">
+ return`<div class="head"><h1>${em('🗂️')}수업 자료함</h1></div><div class="stack">
  <div class="filters"><div><label for="q">검색</label><input id="q" type="search" placeholder="작품, 단원, 태그" value="${esc(S.q)}"></div><div><label for="fa">영역</label><select id="fa">${opt('','전체',S.fa)}${Object.keys(AREA).map(a=>opt(a,a,S.fa)).join('')}</select></div></div>
  <div class="two"><section class="panel" id="mlist">${matList()}</section>
  <section class="panel"><h2>${e?'자료 고치기':'자료 등록'}</h2><form data-form="mat" class="stack" style="gap:14px">

@@ -1,11 +1,11 @@
 /* 설정: 학급, 안내 문구, 백업 */
 function settings(){
  const b=S.settings.lastBackup;
- return`<div class="head"><h1>설정</h1><div class="acts"><span class="muted">${esc(Store.email)}</span><button class="btn" data-act="logout">로그아웃</button></div></div><div class="two"><div class="stack">
- <section class="panel"><h2>학급</h2><ul class="rows">${S.classes.map(c=>`<li><div><b>${CLASSES[c].name}</b></div><button class="btn red" data-act="clsDel" data-id="${c}" aria-label="${CLASSES[c].name} 삭제">삭제</button></li>`).join('')||`<li>${empty('가르치는 학급을 추가하세요.')}</li>`}</ul>
+ return`<div class="head"><h1>${em('⚙️')}설정</h1><div class="acts"><span class="muted">${esc(Store.email)}</span><button class="btn" data-act="logout">로그아웃</button></div></div><div class="two"><div class="stack">
+ <section class="panel"><h2>${em('🧑‍🏫')}학급</h2><ul class="rows">${S.classes.map(c=>`<li><div><b>${CLASSES[c].name}</b></div><button class="btn red" data-act="clsDel" data-id="${c}" aria-label="${CLASSES[c].name} 삭제">삭제</button></li>`).join('')||`<li>${empty('가르치는 학급을 추가하세요.')}</li>`}</ul>
  <form data-form="cls" class="fields" style="margin-top:16px;align-items:end"><div><label for="cg">학년</label><select id="cg" name="g">${[1,2,3].map(g=>opt(String(g),g+'학년','2')).join('')}</select></div><div><label for="cn">반</label><input id="cn" name="n" type="text" placeholder="예: 1-9 또는 3, 5" required></div><p class="err wide" role="alert"></p><div class="wide"><button class="btn main">학급 추가</button></div></form></section>
- <section class="panel"><h2>진도표 안내 문구</h2><form data-form="note" class="stack" style="gap:10px"><div><label for="pn">진도표 제목 아래에 보일 글</label><input id="pn" name="note" type="text" maxlength="80" value="${esc(S.settings.planNote)}"></div><div><button class="btn">문구 저장</button></div></form></section></div>
- <section class="panel"><h2>백업</h2><p>시간표, 진도, 자료, 수업을 파일 하나로 내려받습니다.</p><p class="muted" style="margin:6px 0 12px">${b?`마지막 백업: ${day(b)}`:'아직 백업하지 않았습니다.'}</p><button class="btn main" data-act="backup">백업 내려받기</button>
+ <section class="panel"><h2>${em('💡')}진도표 안내 문구</h2><form data-form="note" class="stack" style="gap:10px"><div><label for="pn">진도표 제목 아래에 보일 글</label><input id="pn" name="note" type="text" maxlength="80" value="${esc(S.settings.planNote)}"></div><div><button class="btn">문구 저장</button></div></form></section></div>
+ <section class="panel"><h2>${em('💾')}백업</h2><p>시간표, 진도, 자료, 수업을 파일 하나로 내려받습니다.</p><p class="muted" style="margin:6px 0 12px">${b?`마지막 백업: ${day(b)}`:'아직 백업하지 않았습니다.'}</p><button class="btn main" data-act="backup">백업 내려받기</button>
  <form data-form="restore" class="stack" style="gap:10px;margin-top:24px"><div><label for="rf">백업 파일로 되돌리기</label><input id="rf" name="file" type="file" accept=".json,application/json" required></div><p class="muted">지금 앱에 있는 내용은 백업 파일의 내용으로 바뀝니다.</p><p class="err" role="alert"></p><div><button class="btn">되돌리기</button></div></form>
  <p class="muted" style="margin-top:24px">이 앱에는 학생 이름, 성적 같은 개인정보를 적지 마세요.</p></section></div>`;
 }

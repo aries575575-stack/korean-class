@@ -1,14 +1,16 @@
 /* 화면 그리기와 입력 처리 */
-const VIEWS={home:['홈',home],shelf:['수업',shelf],mats:['수업 자료함',mats],lessons:['수업 만들기',lessons],progress:['수업 진도표',progress],settings:['설정',settings]};
+const VIEWS={home:['홈','🏠',home],shelf:['수업','📚',shelf],mats:['수업 자료함','🗂️',mats],lessons:['수업 만들기','✏️',lessons],progress:['수업 진도표','📈',progress],settings:['설정','⚙️',settings]};
 function home(){
- const d=workday(), w=iso(d), ls=S.lessons.filter(l=>lessonDays(l).includes(w));
- return`<section class="hero"><div class="when"><p>${w===iso(Date.now())?'오늘':'다음 수업일'}</p><h1><span>${d.getMonth()+1}월</span> <b>${d.getDate()}</b><i>일</i> <span>${DOW[d.getDay()-1]}요일</span></h1><button class="btn" data-act="new">새 수업 만들기</button></div>${todayCards(d)}</section>
- <div class="two home">${timetable()}<section class="kit"><h2>${w===iso(Date.now())?'오늘':day(w)} 수업 자료</h2><ul>${ls.map(l=>`<li style="--c:${CLOTH[l.area]}"><p>${esc(l.area)} · ${l.cls.length?clsOn(l,w).map(ban).join(', '):cnames(l)}${l.ready?'':' · 준비 중'}</p><h3>${esc(l.title)}</h3><div class="acts"><button class="btn main" data-act="show" data-id="${l.id}">수업 시작</button><button class="btn" data-act="edit" data-id="${l.id}">고치기</button></div></li>`).join('')||`<li class="none">${empty('이 날짜로 만든 수업이 없습니다.')}</li>`}</ul></section></div>`;
+ const d=workday(), w=iso(d), now=w===iso(Date.now()), ls=S.lessons.filter(l=>lessonDays(l).includes(w)), list=dayList(d), n=list.length, fin=list.filter(x=>x.rec?.st==='done').length;
+ const say=!n?'수업이 없는 날이에요 ☕':!now?`수업 ${n}개가 기다리고 있어요 🗓️`:fin===n?`오늘 수업 ${n}개를 모두 마쳤어요 🎉`:fin?`수업 ${n}개 가운데 ${fin}개를 마쳤어요 👏`:`오늘은 수업이 ${n}개 있어요 💪`;
+ return`<section class="hero"><p class="pill">${now?'☀️ 오늘':'⏭️ 다음 수업일'}</p><h1>${day(w)} ${DOW[d.getDay()-1]}요일</h1><p class="say">${say}</p>${now&&n?`<div class="bar"><i style="width:${fin/n*100}%"></i></div>`:''}<button class="btn" data-act="new">✏️ 새 수업 만들기</button></section>${todayCards(d)}
+ <div class="two home">${timetable()}<div class="stack"><section class="panel kit"><h2>${em('🎒')}${now?'오늘':day(w)} 수업 자료</h2><ul>${ls.map(l=>`<li style="${art(l.area)}"><p>${STICKER[l.area]} ${esc(l.area)} · ${l.cls.length?clsOn(l,w).map(ban).join(', '):cnames(l)}${l.ready?'':' · 준비 중'}</p><h3>${esc(l.title)}</h3><div class="acts"><button class="btn main" data-act="show" data-id="${l.id}">수업 시작</button><button class="btn" data-act="edit" data-id="${l.id}">고치기</button></div></li>`).join('')||`<li class="none">${empty('이 날짜로 만든 수업이 없습니다.')}</li>`}</ul></section>
+ ${S.plan.length&&S.classes.length?`<section class="panel"><h2>${em('📈')}반별 진도</h2><ul class="mini">${S.classes.map((c,i)=>`<li style="--c:${TINT[i%5]}"><b>${ban(c)}</b><div class="bar"><i style="width:${pdone(c)/S.plan.length*100}%"></i></div><span>${pdone(c)} / ${S.plan.length}</span></li>`).join('')}</ul></section>`:''}</div></div>`;
 }
 function render(focus){
  if(S.show&&!showing())S.show=null;
  document.body.classList.toggle('show',!!S.show);
- $('#app').innerHTML=S.show?stage():`<div class="shell"><header class="top"><b class="brand">${mark()}명냥이 국어 연구방</b><nav class="nav" aria-label="메뉴">${Object.entries(VIEWS).map(([v,[t]])=>`<button data-act="view" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${t}</button>`).join('')}</nav></header><main>${VIEWS[S.view][1]()}</main></div>`;
+ $('#app').innerHTML=S.show?stage():`<div class="shell"><header class="top"><b class="brand">${mark()}명냥이 국어 연구방</b><nav class="nav" aria-label="메뉴">${Object.entries(VIEWS).map(([v,[t,e]])=>`<button data-act="view" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${em(e)}${t}</button>`).join('')}</nav></header><main>${VIEWS[S.view][2]()}</main></div>`;
  const cur=$('.nav [aria-current]');if(cur)cur.parentNode.scrollLeft=cur.offsetLeft-60; /* 휴대폰에서 지금 메뉴가 잘리지 않게 */
  if(S.show)tmPaint();else if(S.edit)paintPreview();
  save();

@@ -21,21 +21,21 @@ const bodyBox=x=>x.body.trim()?`<div class="pre">${esc(x.body)}</div>`:'';
 const SLIDE={
  cover(l){
   const todo=l.screens.filter(x=>!isBlank(x)&&x.k!=='ask').map(screenName);
-  return`<div class="cover" data-g="${STICKER[l.area]}" style="background:${CLOTH[l.area]}">${area(l.area)}<h1>${esc(l.title)}</h1>${todo.length?`<ol>${todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}</div>`;
+  return`<div class="cover" style="${art(l.area)}">${area(l.area)}<h1>${esc(l.title)}</h1>${todo.length?`<ol>${todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}</div>`;
  },
  text:(l,{s})=>`<h1>${esc(s.title)}</h1>${bodyBox(s)}`,
- ask:(l,{s})=>`<p class="qn">생각해 봅시다</p><h1 class="q big">${esc(s.title)}</h1>${s.body.trim()?answerBtn(s.id,'예시 답')+(revealed(s.id)?`<div class="why pre">${esc(s.body)}</div>`:''):''}`,
+ ask:(l,{s})=>`<p class="qn">🤔 생각해 봅시다</p><h1 class="q big">${esc(s.title)}</h1>${s.body.trim()?answerBtn(s.id,'예시 답')+(revealed(s.id)?`<div class="why pre">${esc(s.body)}</div>`:''):''}`,
  mat(l,{s}){const m=M(s.mid);return`<h1>${esc(m.title)}</h1>${m.link?`<p><a class="btn big" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">${{'영상':'영상','캔바':'캔바 자료','드라이브':'드라이브 자료'}[matKind({link:m.link})]||'링크'} 열기</a></p>`:''}${m.body?`<div class="poem">${esc(m.body)}</div>`:''}`},
- act:(l,{s})=>`<h1>${esc(s.title||'활동')}</h1>${timerBox(s)}${bodyBox(s)}`,
- write(l,{s}){const r=s.rubric.filter(x=>x.name.trim());return`<h1>${esc(s.title||'글쓰기')}</h1>${timerBox(s)}${bodyBox(s)}${r.length?`<h2>채점 기준</h2><ul class="rubric">${r.map(x=>`<li><b>${esc(x.name)}</b><span>${esc(x.desc)}</span><b>${x.max}점</b></li>`).join('')}</ul>`:''}`},
+ act:(l,{s})=>`<h1>${em('🙌')}${esc(s.title||'활동')}</h1>${timerBox(s)}${bodyBox(s)}`,
+ write(l,{s}){const r=s.rubric.filter(x=>x.name.trim());return`<h1>${em('✍️')}${esc(s.title||'글쓰기')}</h1>${timerBox(s)}${bodyBox(s)}${r.length?`<h2>채점 기준</h2><ul class="rubric">${r.map(x=>`<li><b>${esc(x.name)}</b><span>${esc(x.desc)}</span><b>${x.max}점</b></li>`).join('')}</ul>`:''}`},
  quiz(l,{s,q,n,of}){const k=s.id+'-'+n,on=revealed(k);
-  return`<p class="qn">퀴즈 ${n+1} / ${of}</p><h1 class="q">${esc(q.q)}</h1><ol class="opts">${q.opts.map((o,j)=>`<li class="${on?j===q.ans?'right':'dim':''}"><span>${'①②③④'[j]}</span><span>${esc(o)}${on&&j===q.ans?' <b>정답</b>':''}</span></li>`).join('')}</ol>${answerBtn(k,'정답')}${on&&q.why?`<p class="why">${esc(q.why)}</p>`:''}`},
+  return`<p class="qn">🎯 퀴즈 ${n+1} / ${of}</p><h1 class="q">${esc(q.q)}</h1><ol class="opts">${q.opts.map((o,j)=>`<li class="${on?j===q.ans?'right':'dim':''}"><span>${'①②③④'[j]}</span><span>${esc(o)}${on&&j===q.ans?' <b>✅ 정답</b>':''}</span></li>`).join('')}</ol>${answerBtn(k,'정답')}${on&&q.why?`<p class="why">${esc(q.why)}</p>`:''}`},
  end(l){
   const cs=showClasses(l), c=S.show.c, today=iso(Date.now());
-  if(!cs.length)return`<h1>수업 마무리</h1><p>설정에서 학급을 추가하면 여기서 진도를 적을 수 있습니다.</p>`;
+  if(!cs.length)return`<h1>${em('🎉')}수업 마무리</h1><p>설정에서 학급을 추가하면 여기서 진도를 적을 수 있습니다.</p>`;
   const st=p=>S.prog[c+'|'+p.id], rec=S.plan.filter(p=>st(p)?.date===today), next=S.plan.find(p=>st(p)?.st!=='done'&&!rec.includes(p));
   const row=(p,t,b,main)=>`<li><div><p class="muted">${t}</p><b>${esc(p.title)}</b></div><button class="btn ${main?'main':''}" data-act="cell" data-c="${c}" data-id="${p.id}" data-date="${today}">${b}</button></li>`;
-  return`<h1>수업 마무리</h1><div class="acts" role="group" aria-label="진도를 적을 반">${cs.map(x=>`<button class="btn ${x===c?'main':''}" data-act="showCls" data-c="${x}" aria-pressed="${x===c}">${ban(x)}</button>`).join('')}</div><ul class="rows endrows">${rec.map(p=>row(p,`오늘 기록함 · ${st(p).st==='done'?'완료':'진행 중'}${st(p).note?' · '+esc(st(p).note):''}`,'고치기')).join('')}${next?row(next,rec.length?'다음 차시':'이어서 할 차시','진도 적기',!rec.length):`<li><p>${S.plan.length?'남은 차시가 없습니다.':'진도표에 차시를 추가하면 여기서 진도를 적을 수 있습니다.'}</p></li>`}</ul>`;
+  return`<h1>${em('🎉')}수업 마무리</h1><div class="acts" role="group" aria-label="진도를 적을 반">${cs.map(x=>`<button class="btn ${x===c?'main':''}" data-act="showCls" data-c="${x}" aria-pressed="${x===c}">${ban(x)}</button>`).join('')}</div><ul class="rows endrows">${rec.map(p=>row(p,`오늘 기록함 · ${st(p).st==='done'?'완료':'진행 중'}${st(p).note?' · '+esc(st(p).note):''}`,'고치기')).join('')}${next?row(next,rec.length?'다음 차시':'이어서 할 차시','진도 적기',!rec.length):`<li><p>${S.plan.length?'남은 차시가 없습니다.':'진도표에 차시를 추가하면 여기서 진도를 적을 수 있습니다.'}</p></li>`}</ul>`;
  }
 };
 function stage(){

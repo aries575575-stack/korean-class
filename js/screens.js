@@ -1,6 +1,7 @@
 /* 수업 화면의 종류와 모양. 화면은 lessons 표의 task 칸 안(screens)에 함께 저장한다.
    text·ask {title,body}, mat {mid}, act {title,body,min}, write {title,body,min,rubric}, quiz {items} */
 const KIND={text:'글',ask:'질문',mat:'자료',act:'활동',write:'글쓰기',quiz:'퀴즈'};
+const KEMO={text:'📝',ask:'🤔',mat:'📎',act:'🙌',write:'✍️',quiz:'🎯'};
 const newScreen=(k,title)=>({id:'S'+uid(),k,...(k==='mat'?{mid:''}:k==='quiz'?{items:[]}:{title:title??({act:'활동',write:'글쓰기'}[k]||''),body:'',...(k==='act'||k==='write'?{min:10}:{}),...(k==='write'?{rubric:[]}:{})})});
 /* 새 수업의 기본 틀 */
 const TEMPLATE=()=>[newScreen('text','학습 목표'),newScreen('ask'),newScreen('mat'),newScreen('act'),newScreen('quiz'),newScreen('text','정리')];
