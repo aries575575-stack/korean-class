@@ -25,11 +25,11 @@ const FORM={mat:MAT_FORM,...SET_FORM};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)ACT[b.dataset.act](b.dataset)});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;FORM[f.dataset.form]?.(f,new FormData(f),m=>{f.querySelector('.err').textContent=m})});
 document.addEventListener('input',e=>{const t=e.target;
- if(t.id==='q'){S.q=t.value;$('#mlist').innerHTML=matList()}
+ if(t.id==='q'){S.q=t.value;S.mp=0;$('#mlist').innerHTML=matList()}
  else if(t.dataset.b&&S.edit){const p=t.dataset.b.split('.'),k=p.pop();p.reduce((o,x)=>o[x],S.edit)[k]='num'in t.dataset?+t.value:t.value;S.dirty=true;if(k==='date')paintDates();paintPreview()}
 });
 document.addEventListener('change',e=>{const t=e.target;
- if(t.id==='fa'){S.fa=t.value;$('#mlist').innerHTML=matList()}
+ if(t.id==='fa'||t.id==='fg'){S[t.id]=t.value;S.mp=0;$('#mlist').innerHTML=matList()}
  else if(t.dataset.list){const k=t.dataset.list,a=S.edit[k];if(t.checked)a.push(t.value);else a.splice(a.indexOf(t.value),1);S.dirty=true;$('[data-act=allCls]').textContent=allPicked();if(k==='cls')paintDates()}
 });
 /* 저장 상태 줄 */
