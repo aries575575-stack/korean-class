@@ -8,7 +8,8 @@ function home(){
 function render(focus){
  if(S.show&&!showing())S.show=null;
  document.body.classList.toggle('show',!!S.show);
- $('#app').innerHTML=S.show?stage():`<div class="shell"><nav class="nav" aria-label="메뉴"><b>${sticker('문학')}명냥이 국어 연구방</b>${Object.entries(VIEWS).map(([v,[t]])=>`<button data-act="view" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${t}</button>`).join('')}</nav><main>${VIEWS[S.view][1]()}</main></div>`;
+ $('#app').innerHTML=S.show?stage():`<div class="shell"><nav class="nav" aria-label="메뉴"><b>${mark()}<span>명냥이<br> 국어 연구방</span></b><div>${Object.entries(VIEWS).map(([v,[t]])=>`<button data-act="view" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${t}</button>`).join('')}</div></nav><main>${VIEWS[S.view][1]()}</main></div>`;
+ const cur=$('.nav [aria-current]');if(cur)cur.parentNode.scrollLeft=cur.offsetLeft-60; /* 휴대폰에서 지금 메뉴가 잘리지 않게 */
  if(S.show)tmPaint();else if(S.edit)paintPreview();
  save();
  if(focus){scrollTo(0,0);const h=$('#app h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
@@ -41,7 +42,7 @@ function showStatus(){
 const typing=()=>!!S.show||!!S.edit||!!S.medit||$('#pd').open||[...document.querySelectorAll('#app input:not(#q):not([type=file]),#app textarea')].some(e=>e.type==='checkbox'||e.type==='radio'?e.checked!==e.defaultChecked:e.value!==e.defaultValue);
 
 /* 로그인 */
-const loginForm=again=>`<form data-form="${again?'relogin':'login'}" class="stack" style="gap:16px"><div class="acts">${sticker('문학')}<h1 id="pdt">${again?'다시 로그인':'명냥이 국어 연구방'}</h1></div><div><label for="em">이메일</label><input id="em" name="email" type="email" autocomplete="username" required value="${again?esc(Store.email):''}"></div><div><label for="pw">비밀번호</label><input id="pw" name="password" type="password" autocomplete="current-password" required></div><label class="check"><input type="checkbox" name="keep">이 기기에서 로그인 유지</label><p class="muted">함께 쓰는 컴퓨터에서는 선택하지 마세요.</p><p class="err" role="alert"></p><button class="btn main">로그인</button></form>`;
+const loginForm=again=>`<form data-form="${again?'relogin':'login'}" class="stack" style="gap:16px"><div class="acts">${mark()}<h1 id="pdt">${again?'다시 로그인':'명냥이 국어 연구방'}</h1></div><div><label for="em">이메일</label><input id="em" name="email" type="email" autocomplete="username" required value="${again?esc(Store.email):''}"></div><div><label for="pw">비밀번호</label><input id="pw" name="password" type="password" autocomplete="current-password" required></div><label class="check"><input type="checkbox" name="keep">이 기기에서 로그인 유지</label><p class="muted">함께 쓰는 컴퓨터에서는 선택하지 마세요.</p><p class="err" role="alert"></p><button class="btn main">로그인</button></form>`;
 function showLogin(){$('#notice').hidden=true;$('#app').innerHTML=`<main class="login"><section class="panel">${loginForm(false)}</section></main>`}
 async function start(){
  $('#notice').hidden=true;$('#app').innerHTML='<main class="login"><p role="status">수업 자료를 불러오는 중입니다…</p></main>';
