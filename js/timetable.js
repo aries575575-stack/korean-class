@@ -22,10 +22,21 @@ const doneBtn=(x,date)=>!x.can?'':x.rec?.st==='done'?`<button type="button" clas
    여럿이면 그 반이 듣는 수업, 그날 수업, 준비 완료, 최신 순서로 고른다 */
 const plain=t=>t.replace(/[^\p{L}\p{N}]/gu,'');
 const workNames=p=>[...p.title.matchAll(/[「『《〈]([^」』》〉]+)[」』》〉]/g)].map(m=>plain(m[1])).filter(Boolean);
+function fits(p,l){
+ const names=workNames(p), keys=names.length?names:[plain(p.title)].filter(Boolean), t=plain(l.title);
+ return!!t&&keys.some(k=>t.includes(k)||!names.length&&k.includes(t));
+}
 function lessonFor(p,c,date){
- const names=workNames(p), keys=names.length?names:[plain(p.title)].filter(Boolean);
  const score=l=>(l.cls.includes(c)?4:0)+(l.cls.includes(c)&&dateOf(l,c)===date?2:0)+(l.ready?1:0);
- return newest().filter(l=>{const t=plain(l.title);return t&&keys.some(k=>t.includes(k)||!names.length&&k.includes(t))}).sort((a,b)=>score(b)-score(a))[0];
+ return newest().filter(l=>fits(p,l)).sort((a,b)=>score(b)-score(a))[0];
+}
+/* 홈의 수업 자료: 그날 수업하는 반이 이어서 할 수업만, 교시 순서로. 마친 수업은 뺀다.
+   진도표에 없는 수업은 진도로 고를 수 없으므로 수업에 적은 날짜대로 보여 준다 */
+function kitList(d){
+ const ds=iso(d), m=new Map(), put=(l,c)=>{const a=m.get(l)||[];if(c&&!a.includes(c))a.push(c);m.set(l,a)};
+ for(const x of dayList(d)){const l=x.plan&&x.rec?.st!=='done'&&lessonFor(x.plan,x.v,ds);if(l)put(l,x.v)}
+ for(const l of S.lessons)if(lessonDays(l).includes(ds)&&!S.plan.some(p=>fits(p,l))){const a=clsOn(l,ds);a.length?a.forEach(c=>put(l,c)):put(l)}
+ return[...m];
 }
 /* 시간표 칸을 눌렀을 때의 수업 시작. 맞는 수업을 못 찾으면 직접 고르게 한다 */
 function startBox(x,date){

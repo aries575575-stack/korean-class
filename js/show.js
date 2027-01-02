@@ -65,7 +65,7 @@ function tmRun(){TM.id?.();TM.end=Date.now()+TM.left;TM.id=ticker(()=>{if(!TM.en
 let audio;
 function beep(){try{[0,.35,.7].forEach(d=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+d;o.frequency.value=880;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.3)})}catch{}}
 Object.assign(ACT,{
- show(d){const l=L(d.id);tmReset();S.show={id:l.id,i:0,c:d.c||nowClass(todayClasses(l)),open:{},from:S.view};render(true)},
+ show(d){const l=L(d.id);tmReset();S.show={id:l.id,i:0,c:d.c||nowClass(d.cs?d.cs.split(','):todayClasses(l)),open:{},from:S.view};render(true)},
  preview(){const x=S.edit.screens.find(s=>s.id===S.sel);tmReset();S.show={id:S.edit.id,draft:true,i:0,c:'',open:{},from:'lessons'};S.show.i=Math.max(0,slides(S.edit).findIndex(a=>a.s&&a.s===x));render(true)},
  showEnd(){if(!FT.win)tmStop();if(document.fullscreenElement)document.exitFullscreen();S.view=S.show.from;S.show=null;render(true)},
  turn(d){const n=S.show.i+(+d.n);if(n<0||n>=slides(showing()).length)return;S.show.i=n;render(true)},
